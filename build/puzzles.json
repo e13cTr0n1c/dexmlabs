@@ -518,5 +518,285 @@
   "prompt": "What is the SI unit of electrical resistance?",
   "hint": "Three letters.",
   "hash": "a165701f7028561306227d64ba30270fe3b0c29d7490537a7589714fb4265af8"
+ },
+ {
+  "date": "2026-12-12",
+  "id": "p-053",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings AAA and start positions SUN, then typed one word. Decode it.",
+  "cipher": "QMNLWD",
+  "rings": "AAA",
+  "start": "SUN",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "ba6a65698d97b04861de63a9d0a2e5a562e0a572dad90fd523ae1f147ba21ab2"
+ },
+ {
+  "date": "2026-12-13",
+  "id": "p-054",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".-- .... .- - / .. ... / ... --- / ..-. .-. .- --. .. .-.. . / - .... .- - / ... .- -.-- .. -. --. / .. - ... / -. .- -- . / -... .-. . .- -.- ... / .. -",
+  "hint": "A slash is a gap between words.",
+  "hash": "e6c18fdbe59783dfefef3595cd288bcb7ce912d36854b5e8faaef31235d9031b"
+ },
+ {
+  "date": "2026-12-14",
+  "id": "p-055",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "In the ICAO phonetic alphabet, which word stands for the letter Y?",
+  "hint": "One word.",
+  "hash": "d3e9c03d2bd118d0ddcb91594734a0b46d556d9e562c6fee2d9d68e29cd31153"
+ },
+ {
+  "date": "2026-12-15",
+  "id": "p-056",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "Which planet is often called the Red Planet?",
+  "hint": "One word.",
+  "hash": "d158be41db87d7055fa9548fe9c0e3cb685983fedb4f2d648d7a25c046d72d9d"
+ },
+ {
+  "date": "2026-12-16",
+  "id": "p-057",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings BAB and start positions MOO, then typed one word. Decode it.",
+  "cipher": "CDNRDP",
+  "rings": "BAB",
+  "start": "MOO",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "79bfb0e2ba76b9d447606ddbcc494834f05a4c11deb052e74b49ea307a3c5bcd"
+ },
+ {
+  "date": "2026-12-17",
+  "id": "p-058",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".-- .... .- - / .... .- ... / .- / .... . .- -.. / .- -. -.. / .- / - .- .. .-.. / -... ..- - / -. --- / -... --- -.. -.--",
+  "hint": "A slash is a gap between words.",
+  "hash": "b3a1984ba0b1d8ad7f9dc881dfd9c9dc78c76c647a7692fbbfd6fcdcb9d9a121"
+ },
+ {
+  "date": "2026-12-18",
+  "id": "p-059",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "What four letter word do pilots radio when they are in grave and imminent danger?",
+  "hint": "Say it three times. It is one word, from the French for help me.",
+  "hash": "13506e0712c5c6933fee43d8d1e1d7f0bd3feae7b5e502447280700bbc46bbd2"
+ },
+ {
+  "date": "2026-12-19",
+  "id": "p-060",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the SI unit of energy?",
+  "hint": "One word, named after an English physicist.",
+  "hash": "4ffdac3c990541e393de6fbe967983fcedf5cf00aaf7b9206d1b871d4912bc02"
+ },
+ {
+  "date": "2026-12-20",
+  "id": "p-061",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings AAA and start positions RED, then typed one word. Decode it.",
+  "cipher": "XZUGMP",
+  "rings": "AAA",
+  "start": "RED",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "5dd46878bb0b580b3086cfd1091b7bf6204c7bd521f6ac371226367241c3ab53"
+ },
+ {
+  "date": "2026-12-21",
+  "id": "p-062",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": "- .... . / -- --- .-. . / --- ..-. / - .... .. ... / - .... . .-. . / .. ... / - .... . / .-.. . ... ... / -.-- --- ..- / ... . .",
+  "hint": "A slash is a gap between words.",
+  "hash": "14272bd361c9990628cab4ecf17f28120b2a40655560992b18c7a4a5c3372417"
+ },
+ {
+  "date": "2026-12-22",
+  "id": "p-063",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "In the ICAO phonetic alphabet, which word stands for the letter F?",
+  "hint": "One word, also a dance.",
+  "hash": "9533327a239046b9fb62ee9b412bcd93a098721f6b4f72095b2612e4eedea38e"
+ },
+ {
+  "date": "2026-12-23",
+  "id": "p-064",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "Which planet spins on its side, with an axial tilt of about 98 degrees?",
+  "hint": "One word. It is the seventh planet from the Sun.",
+  "hash": "edd0dfd02b346db0a9a76e3df741276b46947be8f4ca23917e4d8c6a037ec3b7"
+ },
+ {
+  "date": "2026-12-24",
+  "id": "p-065",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings BCA and start positions LOG, then typed one word. Decode it.",
+  "cipher": "CORODZ",
+  "rings": "BCA",
+  "start": "LOG",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "da454b02b4700b1f5dc5f9de972a531934ccb666cd00ed832fe6a36ece8b9ec3"
+ },
+ {
+  "date": "2026-12-25",
+  "id": "p-066",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".. / .... .- ...- . / -... .-. .- -. -.-. .... . ... / -... ..- - / -. --- / ..-. .-. ..- .. - / .-.. . .- ...- . ... / --- .-. / - .-. . . ...",
+  "hint": "A slash is a gap between words.",
+  "hash": "4381dc2ab14285160c808659aee005d51255add7264b318d07c7417292c7442c"
+ },
+ {
+  "date": "2026-12-26",
+  "id": "p-067",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "The Airbus airliner with a full length upper deck, often called a superjumbo, is the A what?",
+  "hint": "Three digits.",
+  "hash": "2af4dd48399a5cf64c23fc7933e11aaf6171d80001b4b1377498ae6056b1acbf"
+ },
+ {
+  "date": "2026-12-27",
+  "id": "p-068",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "Which dwarf planet was reclassified from a planet in 2006?",
+  "hint": "One word.",
+  "hash": "c48b4df565b0c96f84fedf18f26596ed40aa9f46f11021af7125d34d1d3acffe"
+ },
+ {
+  "date": "2026-12-28",
+  "id": "p-069",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings AAA and start positions WIN, then typed one word. Decode it.",
+  "cipher": "KQOEQA",
+  "rings": "AAA",
+  "start": "WIN",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "696bbd88de75ea4dd210ea128653454eab6e6635a55db0197045bb54868b5a98"
+ },
+ {
+  "date": "2026-12-29",
+  "id": "p-070",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".-- .... .- - / -.-. .- -. / -.-- --- ..- / -.-. .- - -.-. .... / -... ..- - / -. --- - / - .... .-. --- .--",
+  "hint": "A slash is a gap between words.",
+  "hash": "e272deecde720ffc773d7a6a81adabbc366ccbb64da5abdb6b26f52cd3f952cb"
+ },
+ {
+  "date": "2026-12-30",
+  "id": "p-071",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "In the ICAO phonetic alphabet, which word stands for the letter L?",
+  "hint": "One word, a capital city in South America.",
+  "hash": "00211591ce366b871a8d3851499f9441d8c41e944e0f9bf18087b1f343e2d56d"
+ },
+ {
+  "date": "2026-12-31",
+  "id": "p-072",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the name of the nearest major galaxy to the Milky Way?",
+  "hint": "One word. It is also a constellation.",
+  "hash": "09b6d2197b2ee848e7e11ae5d61a29484c40e0b78fa3f492f1fadc16a8caeb04"
+ },
+ {
+  "date": "2027-01-01",
+  "id": "p-073",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings ACB and start positions SEA, then typed one word. Decode it.",
+  "cipher": "PMKFKQ",
+  "rings": "ACB",
+  "start": "SEA",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "9b89025ce7a6d932b28f6e15132a70d402f723874a425e9b4c7cc3b179fa66ce"
+ },
+ {
+  "date": "2027-01-02",
+  "id": "p-074",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".. / --. --- / ..- .--. / .-- .... . -. / - .... . / .-. .- .. -. / -.-. --- -- . ... / -.. --- .-- -.",
+  "hint": "A slash is a gap between words.",
+  "hash": "2974744982f08b2077515f1e0dd62fd94b70d805831c994ad0a55b187ecdd1f9"
+ },
+ {
+  "date": "2027-01-03",
+  "id": "p-075",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "A knot is one nautical mile per hour. How many metres are in one international nautical mile, as a whole number?",
+  "hint": "Four digits, agreed in 1929.",
+  "hash": "501883ce12ba20f1a0de68f06b8c84d3d148124f66ab52a38359317c78ab82b1"
+ },
+ {
+  "date": "2027-01-04",
+  "id": "p-076",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "Which gas makes up most of Earth's atmosphere by volume?",
+  "hint": "One word. It is not oxygen.",
+  "hash": "9159e7f170d8ac61900da4485a05f8fa752ebb6b1271eb39b603c7bd22c9f591"
+ },
+ {
+  "date": "2027-01-05",
+  "id": "p-077",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings BBB and start positions TOP, then typed one word. Decode it.",
+  "cipher": "MCZVSX",
+  "rings": "BBB",
+  "start": "TOP",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "1a4620b9b4790cd3182466af7d10adb92ba9bea493be38d6450be11b4ad5094d"
+ },
+ {
+  "date": "2027-01-06",
+  "id": "p-078",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".. / .... .- ...- . / .- / - .... ..- -- -... / .- -. -.. / ..-. --- ..- .-. / ..-. .. -. --. . .-. ... / -... ..- - / .. / .- -- / -. --- - / .- .-.. .. ...- .",
+  "hint": "A slash is a gap between words.",
+  "hash": "4bc529d33e80672d2c818851c8974428eddab767b45ce0e948d36e93218ed45d"
+ },
+ {
+  "date": "2027-01-07",
+  "id": "p-079",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "What four letter Q code do UK pilots set on the altimeter to read height above mean sea level?",
+  "hint": "Three letters. It is not QFE, which reads as height above the airfield.",
+  "hash": "eddd792892c07f54e92055fccebf2d720252167f4b312db8fcc7e18b929d9492"
+ },
+ {
+  "date": "2027-01-08",
+  "id": "p-080",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the SI unit of electric current?",
+  "hint": "One word, often shortened to amp.",
+  "hash": "fbe4a0869947b98c33a34b70f3f55151b512053fa789d3e490547486afb46ae9"
  }
 ]
