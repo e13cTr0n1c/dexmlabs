@@ -2,11 +2,9 @@
 
 ## Earth texture
 
-`assets/earth-day.jpg` is a copy of `skywave/assets/textures/earth_day_2k.jpg` from the website source supplied for this update. It is not newly downloaded imagery.
+`assets/earth-day.jpg` is NASA Blue Marble Next Generation imagery already held with the site, then resized and recompressed. It is not newly downloaded imagery.
 
-The supplied provenance identifies the image as **NASA Blue Marble Next Generation**, distributed as `bmng.jpg` by the Basemap data package, then resized and recompressed. The existing Skywave credits attribute the source to NASA Earth Observatory / Reto Stockli and collaborators. The game remaps the supplied texture into an illustrative illuminated globe in Canvas 2D.
-
-The original provenance and fuller source attribution remain in `../skywave/CREDITS.md` and `../skywave/assets/textures/provenance.json`.
+The image is NASA Blue Marble Next Generation, distributed as `bmng.jpg` by the Basemap data package. The source is NASA Earth Observatory / Reto Stockli and collaborators. The game remaps the texture into an illustrative illuminated globe in Canvas 2D.
 
 - NASA collection: https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
 - NASA media guidance: https://www.nasa.gov/nasa-brand-center/images-and-media/

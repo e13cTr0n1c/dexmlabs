@@ -27,7 +27,6 @@ ACID_INK = '#4b5e00'            # acid as text, links and outlines on light
 # Light values of the theme variables, per stylesheet. Anything not listed is worked out from its role.
 FILES = {
   'assets/site.css': {'bg': '#f3f2ec', 'panel': '#fbfaf6', 'panel2': '#eae9e1', 'ink': '#15170f', 'muted': '#4f5747', 'line': '#d9dacf', 'edge': '#828a78'},
-  'skywave/css/style.css': {'bg': '#f3f2ec', 'panel': '#fbfaf6', 'ink': '#15170f', 'muted': '#4f5747', 'line': '#d4d7cb', 'edge': '#828a78', 'red': '#a3261c', 'amber': '#7a4a00'},
   'lorenz/css/style.css': {'bg': '#f3f2ec', 'panel': '#fbfaf6', 'ink': '#15170f', 'muted': '#4f5747', 'line': '#d4d7cb', 'edge': '#828a78', 'red': '#a3261c', 'amber': '#7a4a00'},
 }
 VAR_ROLE = {'bg': 'surface', 'panel': 'surface', 'panel2': 'surface', 'ink': 'text', 'muted': 'text', 'line': 'line', 'edge': 'line', 'red': 'text', 'amber': 'text'}

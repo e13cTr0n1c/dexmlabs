@@ -13,14 +13,7 @@ skywave/*.html and lorenz/*.html carry it by hand.
 from pathlib import Path
 import shutil
 S=Path(__file__).resolve().parent.parent
-BMC='https://buymeacoffee.com/arthurdeusexmachina'
-MAT='https://arthurdeusexmachina-shop.fourthwall.com/products/uk-ham-radio-band-plan-desk-mat-160m-to-70cm'
-EFHW='https://cults3d.com/en/3d-model/tool/toroid-box-for-ft240-and-ft140-cores-efhw-49-1-9-1-unun-choke-so-239-n-or'
-DRILL='https://cults3d.com/en/3d-model/tool/rf-connector-panel-drill-guides-so-239-n-4-hole-flange-and-bnc-d-hole-with'
-CHI='https://cults3d.com/en/3d-model/gadget/lorenz-cipher-chi-wheel-demonstrator-simplified-sz42-teaching-model'
 EMAIL='hello@dexmlabs.app'
-# Work enquiries go to the address on my CV (/cv/).
-HIRE_EMAIL='thearthurjones@outlook.com'
 # Buttondown username for the 'new game' email list. While it's the placeholder, the signup form is built but hidden.
 BUTTONDOWN_USER='dexmlabs'
 SIGNUP_LIVE=BUTTONDOWN_USER!='BUTTONDOWN_USER_TBD'
@@ -42,8 +35,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from shared import THEME_SCRIPT,THEME_HASH,tools,shared_head
 from makes_data import MODELS as MK_MODELS, C as MK_C
-POL=[('privacy','Privacy'),('cookies','Cookies &amp; storage'),('terms','Terms'),('disclaimer','Disclaimer'),('contact','Contact')]
-def head(title,desc,path,r,og='https://dexmlabs.app/assets/og-image.png',ogalt='DEXM Labs. Games and makes.'):
+POL=[('privacy','Privacy'),('cookies','Cookies &amp; storage'),('terms','Terms'),('disclaimer','Disclaimer')]
+def head(title,desc,path,r,og='https://dexmlabs.app/assets/og-image.png',ogalt='DEXM Labs'):
   url='https://dexmlabs.app/'+path
   return f'''<!doctype html>
 <html lang="en-GB"><head>
@@ -64,17 +57,18 @@ def head(title,desc,path,r,og='https://dexmlabs.app/assets/og-image.png',ogalt='
 <script src="{r}assets/storage-note.js" data-cookies="{r}cookies/" defer></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap"><a class="brand" href="{r or './'}">{MARK}<span>DEXM LABS</span></a><nav aria-label="Main"><a href="{r or './'}">HOME</a><a href="{r}#games">GAMES</a><a href="{r}#makes">MAKES</a><a href="{r}hire/">HIRE ME</a></nav>{tools(r)}</div></header>
+<header class="top"><div class="wrap"><a class="brand" href="{r or './'}">{MARK}<span>DEXM LABS</span></a>{tools(r)}</div></header>
 <div class="stripe" aria-hidden="true"></div>
 '''
-def foot(r):
+def foot(r, mail=True):
   links=''.join(f'<a href="{r}{p}/">{n}</a>' for p,n in POL)
-  return f'''<footer class="foot"><div class="wrap"><nav aria-label="Policies">{links}</nav><div><p><a href="mailto:{EMAIL}">{EMAIL}</a></p><p>&copy; 2026 DEXM Labs</p></div></div></footer>
+  mail_html=f'<p><a href="mailto:{EMAIL}">{EMAIL}</a></p>' if mail else ''
+  return f'''<footer class="foot"><div class="wrap"><nav aria-label="Policies">{links}</nav><div>{mail_html}<p>&copy; 2026 DEXM Labs</p></div></div></footer>
 {CFWA}
 </body></html>
 '''
 def doc(slug,title,label,desc,body,updated='7 October 2026'):
-  if slug in ('privacy','cookies','disclaimer','points'): updated='13 October 2026'
+  if slug in ('privacy','cookies','disclaimer','points'): updated='7 December 2026'
   r='../'
   html=head(f'{title} / DEXM Labs',desc,slug+'/',r)+f'''<main id="main" class="doc"><div class="wrap"><article>
 <p class="label acid">{label}</p>
@@ -87,13 +81,6 @@ def doc(slug,title,label,desc,body,updated='7 October 2026'):
 
 
 # ---------- homepage ----------
-SCOPE='https://cults3d.com/en/3d-model/gadget/radar-scope-desk-console-for-round-raspberry-pi-displays-for-waveshare-5in-and'
-# The first entry is the featured make, shown on its own above the rest.
-MAKES=[(SCOPE,'Radar Scope Desk Console','3D print housing that turns a round Raspberry Pi display into a retro radar scope for an ADS-B receiver. Fits the Waveshare 5 inch and 4 inch round screens.','Cults3D'),
- (CHI,'Lorenz chi wheel','3D print of a simplified SZ42 chi wheel, for showing how Lorenz works.','Cults3D'),
- (EFHW,'EFHW toroid box','3D print for FT240 and FT140 cores.','Cults3D'),
- (DRILL,'RF panel drill guide','3D print for SO-239, N and BNC holes.','Cults3D'),
- (MAT,'Band plan desk mat','UK ham bands, 160m to 70cm.','Fourthwall')]
 LORENZ_LINE='A daily cipher puzzle on the Lorenz SZ40/42 cipher machine that Bletchley Park called Tunny. Find the settings in the key book, set twelve wheels and decode the tape.'
 
 # Homepage game cards, in sections. Strongest first in each section.
@@ -171,29 +158,19 @@ def games_html():
   return ''.join(out)
 GAMES_HTML=games_html()
 import json as _json
-GAMES_LD=_json.dumps({"@context":"https://schema.org","@type":"ItemList","@id":"https://dexmlabs.app/#games","name":"DEXM Labs games","itemListOrder":"https://schema.org/ItemListOrderAscending","numberOfItems":LIVE,"itemListElement":[{"@type":"ListItem","position":i+1,"name":g[3],"url":f"https://dexmlabs.app/{g[0]}/"} for i,g in enumerate(GAMES)]},separators=(',',':'))
-home=head('DEXM Labs / Games and makes','Free browser games from a home lab in the UK: Skywave, Lorenz, Tolerance, Vector, Orbit and Enigma, plus designs for the radio bench.','','').replace('</head>','<script src="assets/puzzle.js" defer></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://dexmlabs.app/#site","url":"https://dexmlabs.app/","name":"DEXM Labs","inLanguage":"en-GB"}</script>\n<script type="application/ld+json">'+GAMES_LD+'</script>\n</head>',1)+f'''<main id="main">
-<section class="block pz-today" id="puzzle-today" aria-labelledby="pz-today-h"><div class="wrap">
-<article class="card pz-card" data-puzzle-card data-src="puzzle/puzzles.json">
-<div class="plate-head"><span class="label acid status"><span class="dot" aria-hidden="true"></span>NEW EVERY DAY</span><span class="label" data-pz-type>DAILY</span></div>
-<div class="card-body"><h2 id="pz-today-h">Today's Puzzle</h2><p data-pz-line>One small puzzle a day: a rotor cipher, a Morse riddle, an aviation question or a bit of physics and space.</p><p class="label acid" data-pz-streak></p><a class="btn" href="puzzle/" data-pz-go>Play today's puzzle</a></div>
-</article>
-</div></section>
-
-<section class="hero"><div class="wrap hero-grid">
-<div class="plate">
-<div class="plate-head"><span class="label acid"><span class="dot blink" aria-hidden="true"></span> ONLINE</span><span class="label">EST. 2026</span></div>
-<h1><span>DEXM</span><span>Labs</span></h1>
-<p class="tagline">Deus ex machina</p>
-<p class="lead">Small free games that run in your browser, and things I design for the radio bench and the 3D printer. I build them in my home lab, one at a time, and put them here when they work.</p>
-<div class="meta"><div><strong>{LIVE}</strong><span class="label">GAMES LIVE</span></div><div><strong>{len(MAKES)}</strong><span class="label">MAKES</span></div><div><strong>0</strong><span class="label">ACCOUNTS NEEDED</span></div></div>
-</div>
-<div class="side">
-<div class="plate"><div class="plate-head"><span class="label">GAMES LIVE</span></div><div class="bignum" aria-hidden="true">{LIVE}</div></div>
-<div class="warn"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 38 36H2Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"/><rect x="18.4" y="14" width="3.2" height="12" fill="currentColor"/><rect x="18.4" y="29" width="3.2" height="3.2" fill="currentColor"/></svg><p><strong>Work in progress</strong>Things here change. If something breaks, <a href="contact/">tell me</a>.</p></div>
+SHOW=[('callsign-catch','Callsign Catch'),('apollo-lunar-landing-game','Apollo'),('repurposed','Repurposed')]
+GAMES_LD=_json.dumps({"@context":"https://schema.org","@type":"ItemList","@id":"https://dexmlabs.app/#games","name":"DEXM Labs","itemListOrder":"https://schema.org/ItemListOrderAscending","numberOfItems":len(SHOW),"itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"url":f"https://dexmlabs.app/{s}/"} for i,(s,n) in enumerate(SHOW)]},separators=(',',':'))
+def gate_card(slug, name, lead=False):
+  cls='gate-lead' if lead else 'gate-card'
+  return f'''<a class="{cls}" href="{slug}/"><img src="assets/{slug}-thumb.webp" width="960" height="600" alt=""><span class="gate-name">{name}</span></a>'''
+home=head('DEXM Labs','DEXM Labs','','').replace('</head>','<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://dexmlabs.app/#site","url":"https://dexmlabs.app/","name":"DEXM Labs","inLanguage":"en-GB"}</script>\n<script type="application/ld+json">'+GAMES_LD+'</script>\n</head>',1)+f'''<main id="main">
+<section class="gate" aria-label="DEXM Labs"><div class="wrap">
+{gate_card(*SHOW[0], True)}
+<div class="gate-row">
+{gate_card(*SHOW[1])}
+{gate_card(*SHOW[2])}
 </div>
 </div></section>
-
-<section class="block" id="games" aria-labelledby="games-h"><div class="wrap">
-<div class="sec-head"><div><p class="label acid">TEST CHAMBERS</p><h2 id="games-h">Games</h2></div><p class="label">PLAYS IN THE BROWSER / FREE</p></div>
-{GAMES_HTML}<script src="assets/games-collapse.js"></script>
+</main>
+'''+foot('', mail=False)
+(S/'index.html').write_text(home)

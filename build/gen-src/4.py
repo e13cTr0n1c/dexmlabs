@@ -44,8 +44,7 @@ makes_page=head('3D models / DEXM Labs',MAKES_DESC,'makes/','../',og='https://de
 </div></section>
 {_sec_html}</main>
 '''+foot('../')
-(S/'makes').mkdir(exist_ok=True); (S/'makes'/'index.html').write_text(makes_page)
-print('makes',len(MK_MODELS))
+pass
 
 # ---------- /puzzle/ Today's Puzzle (puzzles in build/puzzles.json, format in build/PUZZLES.md; script in assets/puzzle.js) ----------
 from makes_data import MODELS as _PZM
@@ -72,14 +71,14 @@ puzzle_page=head("Today's Puzzle / DEXM Labs",PZ_DESC,'puzzle/','../').replace('
 <p data-pz-stats></p>
 <pre class="pz-share" data-pz-share></pre>
 <p><button type="button" class="pz-ghost" data-pz-copy>Copy my result</button></p>
-<p class="pz-upsell" data-pz-upsell hidden>Enjoyed the rotor cipher? I designed a <a href="{PZ_CIPHER_SET}" rel="noopener">Cipher Set</a> you can print: my field cipher machine, the rotor demonstrator and the Lorenz wheel on one plinth.</p>
+<p class="pz-upsell" data-pz-upsell hidden>Enjoyed the rotor cipher? A <a href="{PZ_CIPHER_SET}" rel="noopener">Cipher Set</a> you can print holds a field cipher machine, the rotor demonstrator and the Lorenz wheel on one plinth.</p>
 <form class="pz-nick" data-pz-nickform data-pz-nickrow hidden><label for="pz-nick">Put my time on the top 10 as</label><span class="dexm-signup-row"><input id="pz-nick" maxlength="16" placeholder="Nickname, 3 to 16 letters"><button type="submit">Send my time</button></span><small data-pz-sent aria-live="polite"></small></form>
 </div>
 <div class="pz-board" data-pz-board hidden><h2>Today</h2><p data-pz-count></p><ol data-pz-top></ol></div>
 <h2>How it works</h2>
-<p>A new puzzle goes up at midnight UK time. They take turns: a word on my three rotor machine, a riddle in Morse, an aviation question, then one on physics or space. Type your answer and press Check. Capitals and spaces at the ends don't matter.</p>
+<p>A new puzzle goes up at midnight UK time. They take turns: a word on a three rotor machine, a riddle in Morse, an aviation question, then one on physics or space. Type your answer and press Check. Capitals and spaces at the ends do not matter.</p>
 <p>A first try solve is worth 50 points, then 10 fewer per extra try, down to 10. A hint takes 10 off. Solve on days in a row to build a streak. Your points, streak and history stay in this browser only.</p>
-<p>Your answer is checked in your browser against a fingerprint, so the answers are never in the page. If you send your time, only your nickname, the time and that fingerprint go to my counter.</p>
+<p>Your answer is checked in your browser against a fingerprint, so the answers are never in the page. If you send your time, only your nickname, the time and that fingerprint go to the counter.</p>
 </div></section>
 </main>
 '''+foot('../')

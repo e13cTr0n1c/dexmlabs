@@ -345,7 +345,7 @@ await t('About: only the facts Arthur gave, never says he is licensed', () => {
   assert.ok(!/\b(licensed|my callsign|I hold|M7\w+|2E0)/i.test(v));
   assert.ok(!/coningsby|lincoln|woodhall|bucknall|\bLN\d/i.test(v), 'no location');
 });
-await t('Licence: all rights reserved, Skywave wording', () => { assert.match(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8'), /^Copyright \(c\) 2026 DEXM Labs \(Arthur Jones\)\. All rights reserved\./); });
+await t('Licence: all rights reserved', () => { assert.match(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8'), /^Copyright \(c\) 2026 DEXM Labs\. All rights reserved\./); });
 
 /* ---------- DOM boot in jsdom: daily round renders, reduced motion respected ---------- */
 await t('DOM: index boots, today\'s round shows the QEP line and twelve wheel inputs, reduced motion applies', async () => {
