@@ -3,7 +3,7 @@ var assert = require("assert"), path = require("path"), fs = require("fs"), jsdo
 module.exports = function (t, ctx) {
   var ROOT = ctx.ROOT, read = ctx.read;
   var POINTS = read("assets/points.js"), THEME = read("assets/theme.js");
-  var GAME = ["skywave/index.html", "skywave/help.html", "skywave/about.html", "skywave/log.html", "lorenz/index.html", "lorenz/help.html", "lorenz/about.html", "lorenz/log.html"];
+  var GAME = ["lorenz/index.html", "lorenz/help.html", "lorenz/log.html"];
   var ALL = ctx.GENERATED.concat(GAME);
 
   /* A window with the points script loaded. storage: initial localStorage. */
@@ -180,7 +180,7 @@ module.exports = function (t, ctx) {
     m[1].split(";").forEach(function (d) { var p = d.split(":"); if (/^--/.test(p[0])) out[p[0].slice(2)] = p.slice(1).join(":"); }); return out;
   }
   t("contrast: key colour tokens pass AA in both themes, in every stylesheet", function () {
-    ["assets/site.css", "skywave/css/style.css", "lorenz/css/style.css"].forEach(function (f) {
+    ["assets/site.css", "lorenz/css/style.css"].forEach(function (f) {
       var css = read(f), dark = vars(css, false), light = Object.assign({}, dark, vars(css, true)); dark["acid-ink"] = dark["acid-ink"] && /^#/.test(dark["acid-ink"]) ? dark["acid-ink"] : dark.acid;
       [["dark", dark], ["light", light]].forEach(function (pair) {
         var v = pair[1], n = f + " " + pair[0] + " ";

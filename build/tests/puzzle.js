@@ -119,15 +119,12 @@ module.exports = function (t, o) {
       assert.ok(env.d.querySelector("[data-pz-upsell]").hidden, "Cipher Set link only on cipher days");
     }
   });
-  t("puzzle: API base is one constant, sitemap, llms.txt, structured data and homepage card", function () {
+  t("puzzle: API base is one constant, and the puzzle page keeps its structured data", function () {
     assert.strictEqual((read("assets/puzzle.js").match(/PUZZLE_API = '/g) || []).length, 1);
-    assert.ok(/<loc>https:\/\/dexmlabs\.app\/puzzle\/<\/loc>/.test(read("sitemap.xml")));
-    assert.ok(/\(https:\/\/dexmlabs\.app\/puzzle\/\)/.test(read("llms.txt")));
+    assert.ok(!/<loc>https:\/\/dexmlabs\.app\/puzzle\/<\/loc>/.test(read("sitemap.xml")));
     var d = o.dom("puzzle/index.html");
     var ld = [].map.call(d.querySelectorAll('script[type="application/ld+json"]'), function (e) { return JSON.parse(e.textContent); });
     assert.ok(ld.some(function (j) { return j.url === "https://dexmlabs.app/puzzle/"; }));
-    var home = o.dom("index.html"), c = home.querySelector("main > section:first-child [data-puzzle-card]");
-    assert.ok(c && c.querySelector('a[href="puzzle/"]'), "featured card at the top links to /puzzle/");
-    assert.ok(!/gumroad/i.test(c.innerHTML));
+    assert.ok(!o.dom("index.html").querySelector("[data-puzzle-card]"));
   });
 };

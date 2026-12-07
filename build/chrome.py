@@ -37,5 +37,5 @@ def page(path):
     return f'<meta http-equiv="Content-Security-Policy" content="{sources}">'
   s = re.sub(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', csp, s)
   path.write_text(s)
-for d in (sys.argv[1:] or ('skywave', 'lorenz', 'tolerance')):
+for d in (sys.argv[1:] or ('lorenz', 'tolerance')):
   for f in sorted((S / d).glob('*.html')): page(f); print(f.relative_to(S))

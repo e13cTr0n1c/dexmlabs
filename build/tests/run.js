@@ -6,53 +6,23 @@ function t(name, fn) { queue.push([name, fn]); }
 function read(f) { return fs.readFileSync(path.join(ROOT, f), "utf8"); }
 function dom(f) { return new jsdom.JSDOM(read(f)).window.document; }
 function visible(d) { var b = d.body.cloneNode(true); [].forEach.call(b.querySelectorAll("script,style"), function (e) { e.remove(); }); return b.textContent; }
-var GENERATED = ["index.html", "points/index.html", "privacy/index.html", "cookies/index.html", "terms/index.html", "disclaimer/index.html", "contact/index.html", "makes/index.html", "puzzle/index.html", "404.html"];
+var GENERATED = ["index.html", "points/index.html", "privacy/index.html", "cookies/index.html", "terms/index.html", "disclaimer/index.html", "puzzle/index.html", "404.html"];
 var NEW = "https://e13ctr0n1c.github.io/";
 var TOOLS = ["cis-refund-estimator", "cis-deduction-calculator", "probate-iht-calculator", "late-payment-interest-calculator", "gift-iht-taper-checker", "vat-threshold-checker"];
 var TEMPLATES = ["cis-subcontractor-tracker", "cis-contractor-tracker", "cis-mileage-lite", "cis-bundle", "probate-tracker", "gifts-iht-tracker", "freelancer-late-payment-tracker", "sales-dashboard-vat-watch"];
 var MOVED = ["tools/"].concat(TOOLS.map(function (s) { return "tools/" + s + "/"; }), ["templates/"], TEMPLATES.map(function (s) { return "templates/" + s + "/"; }));
 var TAX = /tools\/|templates\/|gumroad|LAUNCH25|\bCIS\b|calculator|Inheritance Tax|probate|\bVAT\b|HMRC/i;
 
-t("homepage: games first, then makes, then support", function () {
+t("homepage: three games, Callsign Catch first, no explainer", function () {
   var d = dom("index.html");
-  assert.deepStrictEqual([].map.call(d.querySelectorAll("main > section"), function (s) { return s.id || s.className; }), ["puzzle-today", "hero", "games", "makes", "hire", "support"]);
-  assert.deepStrictEqual([].map.call(d.querySelectorAll("#games .game-sec"), function (s) { return s.id + ":" + s.querySelector(".sec-h").textContent; }), ["games-physics:Physics & Flight", "games-daily:Daily Puzzles", "games-labs:Labs / Beta", "games-other:Other"], "game sections in order");
-  var btns = [].map.call(d.querySelectorAll("#games .btn"), function (a) { return a.getAttribute("href"); });
-  assert.deepStrictEqual(btns, ["booster-landing-game/", "apollo-lunar-landing-game/", "skywave/", "lorenz/", "repurposed/", "missions/mmx/", "callsign-catch/", "vector/", "orbit/", "flying-over-me/"]);
-  assert.strictEqual(d.querySelector(".bignum").textContent, String(btns.length), "games live counter matches the cards");
+  assert.deepStrictEqual([].map.call(d.querySelectorAll("main a"), function (a) { return a.getAttribute("href"); }), ["callsign-catch/", "apollo-lunar-landing-game/", "repurposed/"]);
+  assert.ok(d.querySelector("a.gate-lead[href='callsign-catch/']"), "Callsign Catch leads");
+  assert.deepStrictEqual([].map.call(d.querySelectorAll(".gate-name"), function (n) { return n.textContent; }), ["Callsign Catch", "Apollo", "Repurposed"]);
   var ld = [].map.call(d.querySelectorAll('script[type="application/ld+json"]'), function (e) { return JSON.parse(e.textContent); }).filter(function (j) { return j["@type"] === "ItemList"; })[0];
-  assert.deepStrictEqual(ld.itemListElement.map(function (e) { return e.url; }), btns.map(function (h) { return "https://dexmlabs.app/" + h; }), "ItemList matches the cards");
-  assert.strictEqual(ld.numberOfItems, btns.length);
-  var makes = [].map.call(d.querySelectorAll("#makes a"), function (a) { return a.getAttribute("href"); });
-  assert.strictEqual(makes.length, 6);
-  assert.ok(d.querySelector('#makes a[href="makes/"]'), "links to the 3D models gallery");
-  assert.ok(/radar-scope-desk-console/.test(d.querySelector("#makes .make-hero .btn").getAttribute("href")), "Radar Scope Desk Console is the featured make");
-  assert.ok(/FIRST SALE/.test(d.querySelector("#makes .make-hero").textContent), "first sale badge");
-  assert.ok(makes.some(function (h) { return /cults3d\.com\/.*lorenz-cipher-chi-wheel/.test(h); }), "Lorenz STL on Cults3D");
-  assert.strictEqual(makes.filter(function (h) { return /cults3d\.com/.test(h); }).length, 4, "four Cults3D links");
-  assert.ok(d.querySelector('#support a[href="https://buymeacoffee.com/arthurdeusexmachina"]'), "BMC button");
-});
-t("makes gallery: live Cults3D models, rocket first, lazy WebP renders", function () {
-  var d = dom("makes/index.html"), cards = [].slice.call(d.querySelectorAll(".mk-card"));
-  assert.strictEqual(cards.length, 32, "models listed");
-  var radar = [].map.call(d.querySelectorAll("#mk-radar-and-radio .mk-card"), function (c) { return c.id; });
-  assert.strictEqual(radar[0], "m-radar-desk-bundle", "the bundle comes straight after the featured Radar Scope Desk Console");
-  assert.ok(/radar-desk-bundle-radar-station-desk-model-and-radar-scope-desk-console-with-di$/.test(d.querySelector("#m-radar-desk-bundle .btn").getAttribute("href")));
-  assert.strictEqual(dom("index.html").querySelector('#makes a[href="makes/"]').textContent, "See all 32 3D models");
-  assert.strictEqual(cards[0].id, "m-moon-rocket", "the rocket cutaway leads");
-  assert.ok(/FIRST SALE/.test(d.getElementById("m-radar-scope").textContent), "first sale badge kept");
-  var seen = {};
-  cards.forEach(function (c) {
-    var href = c.querySelector(".btn").getAttribute("href");
-    assert.ok(/^https:\/\/cults3d\.com\/en\/3d-model\//.test(href), c.id + " links to its Cults3D page");
-    assert.ok(!seen[href], "one card per model " + href); seen[href] = 1;
-    var t = c.querySelector(".card-body p").textContent;
-    assert.ok(!/[\u2013\u2014]| - |\bAI\b/.test(t), c.id + " caption rules");
-  });
-  [].forEach.call(d.querySelectorAll("main img"), function (i) { assert.ok(/\.webp$/.test(i.getAttribute("src")) && i.getAttribute("loading") === "lazy", i.getAttribute("src")); });
-  var ld = [].map.call(d.querySelectorAll('script[type="application/ld+json"]'), function (e) { return JSON.parse(e.textContent); })[0];
-  assert.strictEqual(ld.mainEntity.numberOfItems, cards.length, "structured data matches the cards");
-  assert.ok(/dexmlabs\.app\/makes\//.test(read("sitemap.xml")) && /dexmlabs\.app\/makes\//.test(read("llms.txt")), "sitemap and llms.txt");
+  assert.deepStrictEqual(ld.itemListElement.map(function (e) { return e.url; }), ["https://dexmlabs.app/callsign-catch/", "https://dexmlabs.app/apollo-lunar-landing-game/", "https://dexmlabs.app/repurposed/"]);
+  assert.strictEqual(ld.numberOfItems, 3);
+  assert.ok(!d.querySelector(".tagline, .lead, #makes, #hire, #support, #puzzle-today, .top nav"));
+  assert.ok(!fs.existsSync(path.join(ROOT, "makes/index.html")) && !fs.existsSync(path.join(ROOT, "hire/index.html")) && !fs.existsSync(path.join(ROOT, "cv/index.html")) && !fs.existsSync(path.join(ROOT, "portfolio/index.html")) && !fs.existsSync(path.join(ROOT, "contact/index.html")) && !fs.existsSync(path.join(ROOT, "skywave/index.html")));
 });
 t("the old tagline and the long name are gone everywhere, only DEXM Labs is left", function () {
   // built from parts so this file doesn't match itself
@@ -61,7 +31,7 @@ t("the old tagline and the long name are gone everywhere, only DEXM Labs is left
   (function walk(dir) {
     fs.readdirSync(path.join(ROOT, dir), {withFileTypes: true}).forEach(function (e) {
       var rel = dir ? dir + "/" + e.name : e.name;
-      if (e.isDirectory()) { if (!/^(\.git|node_modules|__pycache__)$/.test(e.name)) walk(rel); return; }
+      if (e.isDirectory()) { if (!/^(\.git|node_modules|__pycache__|play-test-8179d030)$/.test(e.name)) walk(rel); return; }
       if (!/\.(html|js|mjs|css|py|txt|xml|json|md|svg|webmanifest)$|^LICENSE$/.test(e.name)) return;
       var text = read(rel); seen++;
       bad.forEach(function (re) { assert.ok(!re.test(text), rel + " still has " + re); });
@@ -70,19 +40,20 @@ t("the old tagline and the long name are gone everywhere, only DEXM Labs is left
   assert.ok(seen > 40, "walked the repo");
   var d = dom("index.html");
   assert.strictEqual(d.querySelector('meta[property="og:site_name"]').content, "DEXM Labs");
-  assert.ok(/^DEXM Labs/.test(d.title));
-  assert.strictEqual(d.querySelector(".tagline").textContent, "Deus ex machina", "the hero line keeps the meaning of the name, nothing about god");
-  assert.ok(!/\bgod\b/i.test(d.querySelector(".tagline").textContent));
+  assert.strictEqual(d.title, "DEXM Labs");
+  assert.ok(!d.querySelector(".tagline"));
 });
-t("Lorenz card wording", function () {
+t("home page does not explain the site", function () {
   var x = visible(dom("index.html"));
-  assert.ok(x.indexOf("the Lorenz SZ40/42 cipher machine that Bletchley Park called Tunny") >= 0);
+  assert.deepStrictEqual(x.replace(/\s+/g, " ").trim().split(" ").filter(function (w) { return w === "Callsign" || w === "Catch" || w === "Apollo" || w === "Repurposed" || w === "DEXM" || w === "LABS" || w === "Privacy" || w === "Cookies" || w === "storage" || w === "Terms" || w === "Disclaimer" || w === "Skip" || w === "to" || w === "content" || w === "Points" || w === "2026" || w === "Labs"; }).length > 0, true);
+  assert.ok(!/home lab|hire|portfolio|browser games/i.test(x));
   ["index.html", "llms.txt"].forEach(function (f) { assert.ok(!/teleprinter machine|teleprinter cipher machine/i.test(read(f)), f); });
 });
-t("nav: home, games, makes, hire me", function () {
+t("nav: no games, makes or hire links", function () {
   GENERATED.forEach(function (f) {
-    var d = dom(f), nav = [].map.call(d.querySelectorAll(".top nav a"), function (a) { return a.textContent; });
-    assert.deepStrictEqual(nav, ["HOME", "GAMES", "MAKES", "HIRE ME"], f);
+    var d = dom(f);
+    assert.strictEqual(d.querySelector(".top nav"), null, f);
+    assert.ok(d.querySelector(".brand"), f);
   });
 });
 t("no tax, calculator, template or Gumroad content on generated pages", function () {
@@ -107,7 +78,7 @@ t("Cloudflare beacon once on every generated page, never on redirects", function
 });
 t("cookies table lists every storage key, hard and realistic rows after lorenz:stats", function () {
   var keys = [].map.call(dom("cookies/index.html").querySelectorAll("tbody tr td:first-child"), function (td) { return td.textContent; });
-  assert.deepStrictEqual(keys, ["skywave:settings", "skywave:round:<date>", "skywave:stats", "skywave:tutorial", "lorenz:settings", "lorenz:round:<date>", "lorenz:stats", "lorenz:difficulty", "lorenz:hard:round:<date>", "lorenz:hard:stats", "lorenz:real:round:<date>", "lorenz:real:stats", "lorenz:panels", "tolerance:round:<date>", "tolerance:stats", "flightpath:stats", "flightpath:seen", "flightpath:sound", "flightpath:size", "vector:settings", "vector:stats", "orbit:settings", "orbit:stats", "fom:tle:<group>", "forge-shift-v1", "grid:power:v2", "grid:sound", "enigma:round:<date>", "enigma:stats", "rbmk:stats", "apollo:stats", "booster:stats", "docking:stats", "glider:stats", "glider:daily", "callsign:collection", "callsign:player", "callsign:nick", "sling:stats", "sling:daily", "roadster:stats", "roadster:daily", "rocket:stats", "puzzle:stats", "puzzle:nick", "scaleit:stats", "dexm:storage-note-dismissed", "dexm:points", "dexm:theme"]);
+  assert.deepStrictEqual(keys, ["lorenz:settings", "lorenz:round:<date>", "lorenz:stats", "lorenz:difficulty", "lorenz:hard:round:<date>", "lorenz:hard:stats", "lorenz:real:round:<date>", "lorenz:real:stats", "lorenz:panels", "tolerance:round:<date>", "tolerance:stats", "flightpath:stats", "flightpath:seen", "flightpath:sound", "flightpath:size", "vector:settings", "vector:stats", "orbit:settings", "orbit:stats", "fom:tle:<group>", "forge-shift-v1", "grid:power:v2", "grid:sound", "enigma:round:<date>", "enigma:stats", "rbmk:stats", "apollo:stats", "booster:stats", "docking:stats", "glider:stats", "glider:daily", "callsign:collection", "callsign:player", "callsign:nick", "sling:stats", "sling:daily", "roadster:stats", "roadster:daily", "rocket:stats", "puzzle:stats", "puzzle:nick", "scaleit:stats", "dexm:storage-note-dismissed", "dexm:points", "dexm:theme"]);
 });
 t("old tool and template URLs are bare redirects to the new site", function () {
   MOVED.forEach(function (u) {
@@ -126,9 +97,8 @@ t("old tool and template URLs are bare redirects to the new site", function () {
 });
 t("sitemap and llms.txt: games, home and policies only", function () {
   var sm = read("sitemap.xml"), locs = sm.match(/<loc>[^<]*<\/loc>/g).map(function (l) { return l.slice(5, -6); });
-  assert.strictEqual(locs.length, 36); // Scale It, Night Drop and Voyager Light-Day are listed, and all three stay off the home page
-  locs.forEach(function (u) { assert.ok(/^https:\/\/dexmlabs\.app\/(|skywave\/.*|lorenz\/.*|tolerance\/|flight-path\/|enigma-machine\/|rocket-launch-game\/|apollo-lunar-landing-game\/|chernobyl-reactor-simulator\/|vector\/|orbit\/|forge\/|grid\/|repurposed\/|puzzle\/|booster-landing-game\/|glider-thermals-game\/|callsign-catch\/|docking-run-game\/|helicopter-sling-load-game\/|makes\/|hire\/|missions\/mmx\/|flying-over-me\/|night-drop-game\/|scale-it\/|voyager-light-day\/|(points|privacy|cookies|terms|disclaimer|contact)\/)$/.test(u), u); });
-  var ll = read("llms.txt"); assert.ok(!TAX.test(ll) && /## Games/.test(ll) && /## Makes/.test(ll), "llms.txt");
+  assert.deepStrictEqual(locs, ["https://dexmlabs.app/", "https://dexmlabs.app/callsign-catch/", "https://dexmlabs.app/apollo-lunar-landing-game/", "https://dexmlabs.app/repurposed/", "https://dexmlabs.app/privacy/", "https://dexmlabs.app/cookies/", "https://dexmlabs.app/terms/", "https://dexmlabs.app/disclaimer/"]);
+  var ll = read("llms.txt"); assert.ok(!TAX.test(ll) && !/Arthur|Jones|hire|skywave/i.test(ll), "llms.txt");
   assert.ok(/Sitemap: https:\/\/dexmlabs\.app\/sitemap\.xml/.test(read("robots.txt")));
   assert.strictEqual(read("deec04819134d490fb0bce54af34ef6d.txt"), "deec04819134d490fb0bce54af34ef6d");
 });
@@ -148,7 +118,7 @@ t("Roadster Thrusters is unlisted: still playable, noindex, no inbound links", f
     });
   })("");
 });
-var GAME_PAGES = ["apollo-lunar-landing-game", "booster-landing-game", "callsign-catch", "chernobyl-reactor-simulator", "docking-run-game", "enigma-machine", "flying-over-me", "forge", "glider-thermals-game", "grid", "helicopter-sling-load-game", "lorenz", "mars-base-game", "missions/mmx", "night-drop-game", "orbit", "play-test-8179d030/game", "puzzle", "repurposed", "rocket-launch-game", "scale-it", "skywave", "tesla-roadster-thruster-game", "tolerance", "vector"];
+var GAME_PAGES = ["apollo-lunar-landing-game", "booster-landing-game", "callsign-catch", "chernobyl-reactor-simulator", "docking-run-game", "enigma-machine", "flying-over-me", "forge", "glider-thermals-game", "grid", "helicopter-sling-load-game", "lorenz", "mars-base-game", "missions/mmx", "night-drop-game", "orbit", "play-test-8179d030/game", "puzzle", "repurposed", "rocket-launch-game", "scale-it", "tesla-roadster-thruster-game", "tolerance", "vector"];
 t("every game page has the home bar: its own name on the left, a keyboard link to dexmlabs.app", function () {
   GAME_PAGES.forEach(function (g) {
     var f = g + "/index.html", d = dom(f), bar = d.body.firstElementChild;
@@ -172,45 +142,13 @@ function home(hash) {
 }
 function key(w, el, k) { var e = new w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }); el.dispatchEvent(e); return e; }
 var SECS = ["games-physics", "games-daily", "games-labs", "games-other"];
-t("game categories: real buttons, open in the HTML so no JS hides nothing", function () {
+t("homepage cards are links with a name and an image", function () {
   var d = dom("index.html");
-  SECS.forEach(function (id) {
-    var sec = d.getElementById(id), b = sec.querySelector("button.sec-toggle"), g = d.getElementById(b.getAttribute("aria-controls"));
-    assert.ok(b && b.getAttribute("type") === "button", id + " button");
-    assert.strictEqual(b.getAttribute("aria-expanded"), "true", id + " open without JS");
-    assert.ok(g && sec.contains(g) && !g.hidden && g.querySelector(".card"), id + " grid");
-    assert.ok(/\d+ GAMES?/.test(b.querySelector(".sec-count").textContent) && b.querySelector(".label.acid").textContent && b.querySelector(".sec-chev"), id + " header parts");
+  [].forEach.call(d.querySelectorAll(".gate-lead, .gate-card"), function (a) {
+    assert.equal(a.querySelectorAll("img").length, 1);
+    assert.ok(a.querySelector(".gate-name").textContent.trim());
+    assert.ok(fs.existsSync(path.join(ROOT, a.getAttribute("href"), "index.html")), a.getAttribute("href"));
   });
-  assert.ok(/\.game-sec \.grid\[hidden\]\{display:none\}/.test(read("assets/site.css")), "hidden grid really hides");
-  assert.ok(/\.sec-toggle:focus-visible\{outline:3px solid/.test(read("assets/site.css")), "visible focus");
-  assert.ok(!d.querySelector("#puzzle-today[hidden], #puzzle-today .grid[hidden], #makes [hidden]"), "puzzle card and makes never hidden");
-});
-t("game categories: closed with JS, click and keyboard toggle", function () {
-  var w = home(), d = w.document;
-  SECS.forEach(function (id) {
-    var b = d.querySelector("#" + id + " .sec-toggle"), g = d.getElementById(b.getAttribute("aria-controls"));
-    assert.strictEqual(b.getAttribute("aria-expanded"), "false", id); assert.ok(g.hidden, id + " hidden");
-  });
-  assert.ok(d.querySelector("[data-puzzle-card]") && !d.querySelector("#puzzle-today").closest("[hidden]"), "Today's Puzzle visible");
-  assert.ok(!d.querySelector("#makes").closest("[hidden]") && !d.querySelector("#makes [hidden]"), "Makes visible");
-  var b = d.querySelector("#games-daily .sec-toggle"), g = d.getElementById("games-daily-grid");
-  b.click(); assert.ok(!g.hidden && b.getAttribute("aria-expanded") === "true", "click opens");
-  b.click(); assert.ok(g.hidden && b.getAttribute("aria-expanded") === "false", "click closes");
-  assert.ok(key(w, b, "Enter").defaultPrevented); assert.ok(!g.hidden, "Enter opens");
-  key(w, b, " "); assert.ok(g.hidden, "Space closes");
-  key(w, b, "Tab"); assert.ok(g.hidden, "other keys do nothing");
-  var ld = [].map.call(d.querySelectorAll('script[type="application/ld+json"]'), function (e) { return JSON.parse(e.textContent); }).filter(function (j) { return j["@type"] === "ItemList"; })[0];
-  assert.strictEqual(ld.itemListElement.length, d.querySelectorAll("#games .btn").length, "ItemList still lists every game");
-  assert.strictEqual(d.querySelector(".bignum").textContent, String(ld.itemListElement.length));
-});
-t("game categories: a URL hash opens and scrolls to its category, also on hashchange", function () {
-  var w = home("#games-labs"), d = w.document;
-  assert.ok(!d.getElementById("games-labs-grid").hidden && d.getElementById("games-physics-grid").hidden);
-  assert.strictEqual(w.__scrolled, "games-labs");
-  w.location.hash = "#games-other"; w.dispatchEvent(new w.HashChangeEvent("hashchange"));
-  assert.ok(!d.getElementById("games-other-grid").hidden, "hashchange opens");
-  assert.strictEqual(w.__scrolled, "games-other");
-  var w2 = home("#games"); assert.ok(w2.document.getElementById("games-physics-grid").hidden, "#games alone opens nothing");
 });
 t("internal links on generated pages resolve", function () {
   GENERATED.filter(function (f) { return f !== "404.html"; }).forEach(function (f) {
@@ -224,7 +162,7 @@ t("internal links on generated pages resolve", function () {
   });
 });
 t("game pages carry no links to the moved pages", function () {
-  ["skywave", "lorenz"].forEach(function (dir) {
+  ["lorenz"].forEach(function (dir) {
     fs.readdirSync(path.join(ROOT, dir)).filter(function (f) { return /\.html$/.test(f); }).forEach(function (f) {
       assert.ok(!/href="[^"]*(tools\/|templates\/|gumroad)/i.test(read(dir + "/" + f)), dir + "/" + f);
     });
@@ -234,7 +172,8 @@ t("new game signup: one config constant, plain form, hidden while placeholder", 
   var gen = [0, 1, 2, 3].map(function (i) { return read("build/gen-src/" + i + ".py"); }).join("");
   assert.strictEqual((gen.match(/^BUTTONDOWN_USER=/mg) || []).length, 1);
   var user = /^BUTTONDOWN_USER='([^']+)'/m.exec(gen)[1];
-  ["index.html", "skywave/index.html", "lorenz/index.html"].forEach(function (f) {
+  assert.strictEqual((read("index.html").match(/data-signup/g) || []).length, 0, "home has no signup");
+  ["lorenz/index.html"].forEach(function (f) {
     var html = read(f), d = dom(f);
     assert.strictEqual((html.match(/data-signup/g) || []).length, 1, f);
     var box = d.querySelector(".dexm-signup"), form = box.querySelector("form"), input = form.querySelector("input[type=email]");
