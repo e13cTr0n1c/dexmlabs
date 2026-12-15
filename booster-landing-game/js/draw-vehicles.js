@@ -156,4 +156,4 @@ export function drawShipVehicle(x, k, o) {
   flap(-38.4, -45.2, ext(1.5 + 0.6 * fl + 0.7 * pc), 1.8);
   if (o.rcs) puff(x, k, o.rcs, -46.5, r * 0.6, 6);
 }
-export const drawVehicle = (x, id, k, o) => (id === 'sh' ? drawSH : id === 'ship' ? drawShipVehicle : drawF9)(x, k, o);
+export const drawVehicle = (x, id, k, o) => (id === 'sh' ? drawSH : id === 'ship' || id === 'ship16' ? drawShipVehicle : drawF9)(x, k, o);

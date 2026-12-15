@@ -97,4 +97,61 @@ await t('Ship Catch theme: 16 to 19 November 2026 is the upper stage, the days e
 await t('Daily Drop: the autopilot lands or catches every one of the next 60 drops', () => { const bad = [], from = Dd.ukDate();
   for (let i = 0; i < 60; i++) { const d = Dd.addDays(from, i), L = dailyLevel(d), s = fly(P.makeWorld(L, L.seed)); if (!s.landed || P.score(s, P.makeWorld(L, L.seed)) <= 0) bad.push(`${d} ${L.kind} ${s.fault?.k}`); }
   console.log(`    60 drops from ${from}: ${60 - bad.length} solved`); assert.deepEqual(bad, []); });
+// Flight 16: one seeded double catch, booster then a bigger slower ship, and a share line.
+const flight = await import('../js/flight16.js');
+await t('Flight 16: UTC wind, a bigger slower ship, scoring and share text', async () => {
+  assert.equal(flight.utcDate(new Date('2026-12-15T23:30:00Z')), '2026-12-15');
+  assert.equal(flight.utcDate(new Date('2026-12-16T00:30:00Z')), '2026-12-16');
+  const a = flight.flight16Plan('2026-12-20'), b = flight.flight16Plan('2026-12-20'), c = flight.flight16Plan('2026-12-21');
+  assert.equal(a.seed, b.seed); assert.deepEqual(a.stages[0].wind, b.stages[0].wind); assert.deepEqual(a.stages[1].start, b.stages[1].start);
+  assert.notDeepEqual(a.stages[0].wind, c.stages[0].wind); assert.equal(a.stages[0].vehicle, 'sh'); assert.equal(a.stages[1].vehicle, 'ship16');
+  assert.equal(a.stages[0].start.jitter, 0); assert.equal(a.stages[1].start.jitter, 0); assert.equal(LEVELS.length, 9);
+  const ship = P.VEHICLES.ship, big = P.VEHICLES.ship16;
+  assert.ok(big.height > ship.height && big.radius > ship.radius && big.side > ship.side, 'bigger, more drag');
+  const fall = (v, L) => { const w = P.makeWorld({...L, vehicle: v, wind: {base: 0, gust: 0, turb: 0}}, 3); let s = {...w.start, y: 2500, vx: 0, vy: -40}; for (let i = 0; i < 60 * 14; i++) s = P.step(w, s); return -s.vy; };
+  const slow = fall('ship16', level('ship-catch')), fast = fall('ship', level('ship-catch'));
+  assert.ok(slow < fast - 8, `ship16 ${slow} vs ship ${fast}`);
+  const both = flight.flight16Score({caught: true, score: 2000}, {caught: true, score: 4000});
+  assert.equal(both.total, Math.round(6000 * 1.25)); assert.equal(both.booster, 2000); assert.equal(both.ship, 4000);
+  const shipOnly = flight.flight16Score({caught: false, score: 1800}, {caught: true, score: 4000});
+  assert.equal(shipOnly.total, 4000); assert.ok(shipOnly.total < both.total, 'a missed booster scores lower');
+  assert.equal(flight.flight16Score({caught: true, score: 2000}, {caught: false, score: 0}).total, 2000);
+  assert.equal(flight.flight16Score({caught: false, score: 0}, {caught: false, score: 0}).total, 0);
+  assert.equal(flight.flight16Share({boosterCaught: true, shipCaught: true, score: 8420}), 'Caught both. Flight 16 score: 8,420. 🟩🟩 dexmlabs.app/booster-landing-game/?mode=flight16');
+  assert.equal(flight.flight16Share({boosterCaught: true, shipCaught: false, score: 1200}), 'Caught the booster. Flight 16 score: 1,200. 🟩🟥 dexmlabs.app/booster-landing-game/?mode=flight16');
+  assert.equal(flight.flight16Share({boosterCaught: false, shipCaught: true, score: 800}), 'Caught the ship. Flight 16 score: 800. 🟥🟩 dexmlabs.app/booster-landing-game/?mode=flight16');
+  assert.equal(flight.flight16Share({boosterCaught: false, shipCaught: false, score: 0}), 'Missed both. Flight 16 score: 0. 🟥🟥 dexmlabs.app/booster-landing-game/?mode=flight16');
+  const shared = [], navShare = {share: async ({text}) => { shared.push(text); }, clipboard: {writeText: async () => { throw new Error('should not copy'); }}};
+  assert.equal(await flight.deliverShare('Caught both. Flight 16 score: 8,420.', navShare), 'shared'); assert.equal(shared[0], 'Caught both. Flight 16 score: 8,420.');
+  const copied = []; assert.equal(await flight.deliverShare('hi', {clipboard: {writeText: async t => { copied.push(t); }}}), 'copied'); assert.deepEqual(copied, ['hi']);
+  assert.equal(await flight.deliverShare('hi', {share: async () => { const e = new Error('no'); e.name = 'AbortError'; throw e; }}), 'cancelled');
+  assert.equal(await flight.deliverShare('hi', {}), 'shown');
+  assert.equal(flight.flight16Line(new Date('2026-12-15T12:00:00Z')), 'Flight 16 is planned for Sunday 20 December, about 9pm UK time');
+  assert.equal(flight.flight16Line(new Date('2026-12-23T22:00:00Z')), 'Flight 16 is planned for Sunday 20 December, about 9pm UK time');
+  const later = flight.flight16Line(new Date('2026-12-24T00:30:00Z'));
+  assert.match(later, /planned/); assert.ok(!/about 9pm/.test(later)); assert.match(flight.flight16Countdown(new Date('2026-12-15T21:00:00Z')), /^Window opens in 5d 0:00:00$/);
+  assert.equal(flight.flight16Countdown(new Date('2026-12-20T21:00:00Z')), ''); assert.equal(flight.flight16Countdown(new Date('2026-12-24T12:00:00Z')), '');
+  const meta = flight.flight16Meta(new Date('2026-12-15T12:00:00Z'));
+  assert.match(meta.title, /Flight 16: double catch/); assert.match(meta.description, /about 9pm UK time, if it flies/); assert.match(meta.description, /Not affiliated with SpaceX/);
+  assert.match(flight.flight16Meta(new Date('2026-12-24T12:00:00Z')).description, /20 to 22 December/);
+  const copy = later + flight.flight16Line(new Date('2026-12-20T12:00:00Z')) + meta.description + flight.flight16Share({boosterCaught: true, shipCaught: true, score: 10});
+  assert.ok(!/[\u2013\u2014]|\s-\s/.test(copy), 'no dashes');
+  for (const d of ['2026-12-15', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-24', '2027-01-04']) {
+    const plan = flight.flight16Plan(d);
+    for (const L of plan.stages) { const w = P.makeWorld(L, plan.seed), s = fly(w); assert.ok(s.caught, `${d} ${L.id} ${s.fault?.k} x ${s.x?.toFixed?.(0)}`); }
+  }
+});
+await t('Flight 16 page: start card, direct link, hedged line, and mode tags on the flight16 path', () => {
+  const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(h, /id="flight16-play"/); assert.match(h, /\?mode=flight16/); assert.match(h, /Flight 16 is planned for Sunday 20 December, about 9pm UK time/);
+  const head = h.slice(0, h.indexOf('</title>')) + (h.match(/<meta[^>]+(og|twitter):[^>]+>/g) || []).join('');
+  const meta = h.match(/<meta name="description" content="([^"]+)"/)[1];
+  assert.ok(!/starship|super heavy|spacex|falcon|flight 15/i.test(head + meta), 'default title and meta stay clear of product names');
+  const text = h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
+  assert.equal(text.split('Flight 15').length - 1, 1); assert.ok(!/[\u2013\u2014]|\s-\s/.test(text));
+  assert.match(text, /Starship Flight 16/);
+  const f = fs.readFileSync(new URL('../flight16/index.html', import.meta.url), 'utf8');
+  assert.match(f, /property="og:title"/); assert.match(f, /Flight 16: double catch/); assert.match(f, /mode=flight16/); assert.match(f, /og:description/);
+  assert.ok(!/[\u2013\u2014]|\s-\s/.test(f.replace(/<[^>]+>/g, ' ')));
+});
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
