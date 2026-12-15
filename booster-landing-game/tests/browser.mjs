@@ -40,7 +40,7 @@ async function flyLevel(page, id, shotAt, shotName) {
 const D = await open({width: 1440, height: 900});
 ok(D.errors.length === 0, 'desktop loads with no console errors ' + JSON.stringify(D.errors));
 ok(D.missing.length === 0, 'every local file resolves ' + JSON.stringify(D.missing));
-ok(await D.page.evaluate(() => !!document.querySelector('.dexm-support-site') && !!document.querySelector('#result .dexm-support')), 'support buttons on the page and on the finish screen');
+ok(await D.page.evaluate(() => !document.querySelector('.dexm-support-site') && !document.querySelector('.dexm-support')), 'support buttons are not drawn');
 ok(await D.page.evaluate(() => document.querySelectorAll('.mission').length === 3 && document.querySelectorAll('.mission canvas').length === 3 && !!document.getElementById('assist')), 'mission select shows both vehicles, their levels and the arm assist switch');
 const note = 'Independent fan-made game inspired by real reusable rockets. Not affiliated with or endorsed by SpaceX.';
 ok(await D.page.evaluate(n => document.querySelector('.site-footer').textContent.includes(n) && document.querySelector('.disclaimer').textContent.includes(n) && document.body.textContent.split(n).length > 2 && !/spacex/i.test(document.body.textContent.split(n).join('')), note), 'fan-made notice on the title and the footer, SpaceX nowhere else');

@@ -8,7 +8,9 @@ export const VEHICLES = {
   sh: {id: 'sh', name: 'Giant booster', short: 'Giant', dry: 180000, thrust: 3960000, isp: 300, axial: 171, legsDrag: 0, side: 810, fins: 297, rate: 10 * D, acc: 20 * D, rcsFlow: 0.9, height: 71, radius: 4.5, legs: false, pin: 63},
   // The Giant ship, the upper stage. No grid fins: four flaps steer it in a belly flop, falling sideways at about 90 m/s.
   // Q/E pitch it with the flaps, which need airflow; with the engine lit the gimbal flips it upright fast. Pins under the forward flaps.
-  ship: {id: 'ship', name: 'Giant ship', short: 'Ship', dry: 100000, thrust: 2300000, isp: 330, axial: 60, legsDrag: 0, side: 210, fins: 0, rate: 10 * D, acc: 20 * D, flipRate: 55 * D, flipAcc: 120 * D, rcsFlow: 0.9, height: 50, radius: 4.5, legs: false, pin: 41, flaps: true, lim: [-112 * D, 20 * D]}
+  ship: {id: 'ship', name: 'Giant ship', short: 'Ship', dry: 100000, thrust: 2300000, isp: 330, axial: 60, legsDrag: 0, side: 210, fins: 0, rate: 10 * D, acc: 20 * D, flipRate: 55 * D, flipAcc: 120 * D, rcsFlow: 0.9, height: 50, radius: 4.5, legs: false, pin: 41, flaps: true, lim: [-112 * D, 20 * D]},
+  // Flight 16 upper stage: the same ship, scaled up, with more belly so it falls slower. The sprite is drawn at the 50 m ship and scaled to this height.
+  ship16: {id: 'ship16', name: 'Giant ship', short: 'Ship', dry: 115000, thrust: 2300000, isp: 330, axial: 70, legsDrag: 0, side: 380, fins: 0, rate: 10 * D, acc: 20 * D, flipRate: 55 * D, flipAcc: 120 * D, rcsFlow: 0.9, height: 57.5, radius: 5.175, legs: false, pin: 47.15, flaps: true, lim: [-112 * D, 20 * D]}
 };
 const V0 = VEHICLES.f9;
 export const DRY = V0.dry, THRUST = V0.thrust, ISP = V0.isp;

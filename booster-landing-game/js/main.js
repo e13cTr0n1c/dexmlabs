@@ -4,6 +4,7 @@ const D1 = Math.PI / 180;
 import {drawVehicle} from './draw-vehicles.js';
 import {ukDate, puzzleNo, countdown, grid, makeStore} from './daily.js';
 import {dailyLevel} from './daily-level.js';
+import {flight16Plan, flight16Score, flight16Share, flight16Line, flight16Countdown, applyFlight16Head, restoreFlight16Head, deliverShare} from './flight16.js';
 const $ = id => document.getElementById(id);
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -20,13 +21,19 @@ function renderMissions() {
   $('assist').addEventListener('change', e => { app.assist = e.target.checked; const st = store(); st.assist = app.assist; write(KEY, st); });
   document.querySelectorAll('[data-preview]').forEach(c => { const x = c.getContext('2d'), id = c.dataset.preview, k = id === 'sh' ? 3.6 : id === 'ship' ? 4.9 : 6.1; x.clearRect(0, 0, c.width, c.height); x.save(); x.translate(c.width / 2, c.height - 12); drawVehicle(x, id, k, {throttle: 0, gimbal: 0, legs: 1, fins: 1, soot: 0.55, heat: 0, thin: 0, night: false, reduced: true}); x.restore(); });
 }
-function setLevel(id) { app.level = id; document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === id))); document.querySelectorAll('.mission').forEach(m => m.classList.toggle('picked', m.dataset.mission === level(id).mission)); const st = store(); st.level = id; write(KEY, st); $('play').innerHTML = `Fly ${level(id).name} <span aria-hidden="true">&rarr;</span>`; }
+function setLevel(id) {
+  app.level = id; const st = store(); st.level = id; write(KEY, st);
+  if (id === 'flight16') { document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', 'false')); document.querySelectorAll('.mission').forEach(m => m.classList.remove('picked')); $('play').innerHTML = `Fly Flight 16 <span aria-hidden="true">&rarr;</span>`; return; }
+  document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === id))); document.querySelectorAll('.mission').forEach(m => m.classList.toggle('picked', m.dataset.mission === level(id).mission)); $('play').innerHTML = `Fly ${level(id).name} <span aria-hidden="true">&rarr;</span>`;
+}
 function say(t) { $('feedback').textContent = t; }
 
 const NOTES = {calm: 'Coast down, burn late and hard, then feather it onto the ring. Legs below 90 m/s.', windy: 'The wind is stronger up high. Lean into it and let the grid fins glide you over.', night: 'You start supersonic. A short entry burn keeps the heat down. Watch for the deck lights.', storm: 'You will cook without an entry burn. Then a gale, rain and a deck that rises and falls a few metres.',
   'ship-catch': 'The ship falls flat on its belly. Q and E pitch it with the flaps: nose down glides you towards the tower, nose up brakes. When the blue FLIP mark meets you, press W and hold E to swing upright, then catch it like the booster.',
   'double-booster': 'Double Catch, part one. Catch the giant booster as usual, then the ship comes in. Hover with the pins level with the arms and press C.',
-  'catch-calm': 'Come in beside the tower, not over it. Hover with the catch pins level with the arms, centred, then close them with C.', 'catch-cross': 'The wind blows you towards the tower. Hold a little upwind and lean into it.', 'catch-night': 'Floodlit and gusty. The green marks show where the pins need to be.'};
+  'catch-calm': 'Come in beside the tower, not over it. Hover with the catch pins level with the arms, centred, then close them with C.', 'catch-cross': 'The wind blows you towards the tower. Hold a little upwind and lean into it.', 'catch-night': 'Floodlit and gusty. The green marks show where the pins need to be.',
+  'flight16-booster': 'Flight 16, part one. Catch the booster with the tower arms. If you miss, the ship still comes back and the score is lower.',
+  'flight16-ship': 'Flight 16, part two. The ship is bigger and slower. It falls flat, then flips and burns. When the blue FLIP mark meets you, press W and hold E, then catch it with C.'};
 // Daily Drop: one scored flight a day for everyone, then practice that doesn't count.
 const DAILY = makeStore('booster:daily'), SITE = 'https://dexmlabs.app/booster-landing-game/';
 function dailyCard(rec) {
@@ -50,18 +57,34 @@ function renderDaily() {
   $('daily-share').hidden = !rec; box.classList.toggle('played', !!rec); box.classList.toggle('themed', !!L.theme);
 }
 function showDailyResult(rec) { const b = $('daily-result'); b.hidden = !rec; if (rec) { $('daily-card').textContent = dailyCard(rec); $('daily-result-next').textContent = `Next drop in ${countdown()}`; } }
-function tickDaily() { const e = $('daily-next'); if (e) e.textContent = `Next drop in ${countdown()}`; if (!$('daily-result').hidden) $('daily-result-next').textContent = `Next drop in ${countdown()}`; if (app.dailyDate && app.dailyDate !== ukDate()) renderDaily(); app.dailyDate = ukDate(); }
+function renderFlight16() {
+  const when = $('flight16-when'); if (!when) return;
+  when.textContent = flight16Line();
+  const c = $('flight16-count'); if (!c) return;
+  const left = flight16Countdown(); c.textContent = left; c.hidden = !left;
+}
+function tickDaily() { const e = $('daily-next'); if (e) e.textContent = `Next drop in ${countdown()}`; if (!$('daily-result').hidden) $('daily-result-next').textContent = `Next drop in ${countdown()}`; if (app.dailyDate && app.dailyDate !== ukDate()) renderDaily(); app.dailyDate = ukDate(); renderFlight16(); }
+function modeLink() { return new URLSearchParams(location.search).get('mode') === 'flight16' || /\/flight16\/?$/.test(location.pathname); }
+function startFlight16() {
+  const plan = flight16Plan();
+  app.level = 'flight16'; app.daily = null;
+  app.double = {id: 'flight16', flight16: true, date: plan.date, seed: plan.seed, stages: plan.stages, i: 0, scores: [], caught: []};
+  applyFlight16Head();
+  start(plan.stages[0], plan.seed, true);
+}
 function copyShare(text) { app.share = text; navigator.clipboard?.writeText(text).then(() => say('Result copied.'), () => { $('share-text').hidden = false; $('share-text').value = text; }); }
 function start(id = app.level, seed = Math.floor(Math.random() * 2 ** 31), stage = false) {
+  if (id === 'flight16') return startFlight16();
   cancelAnimationFrame(app.raf); let L = typeof id === 'object' ? id : level(id);
   // Double Catch: two stages flown back to back, the booster then the ship. app.level stays on the Double Catch.
   if (L.double) { app.level = L.id; app.daily = null; app.double = {id: L.id, stages: L.double, i: 0, scores: [], caught: []}; L = level(L.double[0]); }
-  else if (!stage) { app.double = null; if (!L.daily) { app.level = id; app.daily = null; } }
+  else if (!stage) { app.double = null; if (!L.daily) { app.level = id; app.daily = null; } if (!modeLink()) restoreFlight16Head(); }
   const w = makeWorld(L, seed, {assist: L.daily ? false : app.assist});
   Object.assign(app, {w, s: {...w.start}, keys: {}, said: {}, parts: [], rings: [], shake: 0, flash: 0, bolt: null, paused: false, acc: 0, ended: false, rec: [], replay: null, after: 0});
   app.cam = {scale: camTarget(w, w.start).scale, x: w.start.x}; app.clouds = makeClouds(seed, L);
   $('flight').hidden = false; $('screen-title').hidden = true; document.body.dataset.screen = 'game'; document.body.dataset.kind = w.kind; scrollTo(0, 0); $('result').hidden = true; $('paused').hidden = true; say('');
-  const dbl = app.double ? `Double Catch ${app.double.i + 1} of 2, ` : '';
+  const f16box = $('flight16-result'); if (f16box) f16box.hidden = true;
+  const dbl = app.double ? (app.double.flight16 ? `Flight 16, ${app.double.i + 1} of 2. ` : `Double Catch ${app.double.i + 1} of 2, `) : '';
   const scored = L.daily ? (app.daily.practice ? 'Practice: this flight is not scored. ' : 'Your one scored flight today. ') : '';
   const noteId = L.daily ? (w.v.flaps ? 'ship-catch' : w.kind === 'tower' ? 'catch-calm' : 'calm') : L.id;
   $('flight-h').textContent = `${dbl}${L.name}${L.daily && app.daily.practice ? ' (practice)' : ''}: ${L.blurb}`;
@@ -313,7 +336,7 @@ function drawBooster(x, X, Y, scale, L, d) {
   x.save(); x.translate(X(s.x), Y(by)); x.rotate(ang);
   const on = !s.done && s.fuel > 0 ? s.throttle : 0, rcs = !s.done && s.rcs > 0 && (app.keys.rl || app.keys.rr) ? (app.keys.rl ? 1 : -1) : 0;
   const sp = Math.hypot(s.vx, s.vy), entry = v.flaps && !s.done ? Math.max(0, Math.min(1, (sp - 48) / 70)) * (Math.abs(s.angle) > 0.4 ? 1 : 0.25) : 0, flip = v.flaps && !s.done && on > 0 && s.angle < -8 * D1 ? 1 : 0;
-  drawVehicle(x, v.id, k, {throttle: on, gimbal: s.gimbal, legs: s.legs, legsBroken: s.legsBroken, fins: s.fins ?? 1, soot: s.soot ?? 0.25, heat: s.heat, thin: 1 - Math.min(1, rho(s.y) / 1.225), rcs, flaps: s.flaps || 0, pitch: s.done ? 0 : (app.keys.rl ? -1 : app.keys.rr ? 1 : 0), night: L.sky === 'night', reduced: reduced(), entry, flip});
+  drawVehicle(x, v.id, v.id === 'ship16' ? k * (v.height / 50) : k, {throttle: on, gimbal: s.gimbal, legs: s.legs, legsBroken: s.legsBroken, fins: s.fins ?? 1, soot: s.soot ?? 0.25, heat: s.heat, thin: 1 - Math.min(1, rho(s.y) / 1.225), rcs, flaps: s.flaps || 0, pitch: s.done ? 0 : (app.keys.rl ? -1 : app.keys.rr ? 1 : 0), night: L.sky === 'night', reduced: reduced(), entry, flip});
   if (!s.done && s.mach > 0.92 && s.mach < 1.08 && rho(s.y) > 0.25) { const a = 1 - Math.abs(s.mach - 1) / 0.08, r = v.radius; x.fillStyle = `rgba(255,255,255,${0.35 * a})`; x.beginPath(); x.moveTo(-r * k, -6 * k); x.quadraticCurveTo(-r * 5 * k, -14 * k, -r * 4.8 * k, -24 * k); x.lineTo(r * 4.8 * k, -24 * k); x.quadraticCurveTo(r * 5 * k, -14 * k, r * k, -6 * k); x.fill(); }
   x.restore();
 }
@@ -333,22 +356,38 @@ function finish() {
       grid: p ? [p.soft / 300, p.level / 150, p.still / 100, p.centre / 350, p.fuel / 250].map(x => x / p.mult) : []};
     if (!app.daily.practice && DAILY.put(L.date, rec)) txt += ' That was your scored flight for today. Fly again to practise.'; else txt += ' Practice flight, not scored.';
     app.daily.practice = true; }
-  else if (app.double) { const dc = app.double; dc.scores[dc.i] = sc; dc.caught[dc.i] = !!s.caught; dc.done = !s.caught || dc.i === dc.stages.length - 1;
-    if (dc.done) { dc.total = doubleTotal(dc); const both = dc.caught.length === 2 && dc.caught.every(Boolean);
+  else if (app.double) { const dc = app.double; dc.scores[dc.i] = sc; dc.caught[dc.i] = !!s.caught;
+    dc.done = dc.flight16 ? dc.i === dc.stages.length - 1 : (!s.caught || dc.i === dc.stages.length - 1);
+    if (dc.done && dc.flight16) {
+      const sum = flight16Score({caught: !!dc.caught[0], score: dc.scores[0] || 0}, {caught: !!dc.caught[1], score: dc.scores[1] || 0});
+      dc.total = sum.total; dc.sum = sum;
+      const head = sum.both ? 'Caught both' : dc.caught[0] ? 'Caught the booster' : dc.caught[1] ? 'Caught the ship' : 'Missed both';
+      $('result-head').textContent = `${head}. Flight 16 score: ${sum.total.toLocaleString('en-GB')}.`;
+      txt += ` Flight 16 adds the catches: booster ${sum.booster.toLocaleString('en-GB')} plus ship ${sum.ship.toLocaleString('en-GB')}${sum.both ? ', plus 25% for catching both' : ''}, which comes to ${sum.total.toLocaleString('en-GB')}. Each catch scores speed, how level and still it was, how near the centre, and fuel left.`;
+      if (!dc.caught[0] && dc.caught[1]) txt += ' The booster was missed, so this is the ship on its own and it scores lower than catching both.';
+      if (!dc.caught[0] && !dc.caught[1]) txt += ' Neither catch was made.';
+      if (sum.both) st.landed[dc.id] = (st.landed[dc.id] || 0) + 1;
+      if (dc.total > (st.best[dc.id] || 0)) { st.best[dc.id] = dc.total; txt += ' A new personal best.'; }
+      const rows = [['Booster', sum.booster], ['Ship', sum.ship]]; if (sum.both) rows.push(['Bonus', sum.total - sum.booster - sum.ship]); rows.push(['Flight 16', sum.total]);
+      $('result-parts').innerHTML = rows.map(([k, q]) => `<div><b>${q.toLocaleString('en-GB')}</b><span>${k}</span></div>`).join(''); $('result-parts').hidden = false;
+    } else if (dc.done) { dc.total = doubleTotal(dc); const both = dc.caught.length === 2 && dc.caught.every(Boolean);
       $('result-head').textContent = both ? `Double Catch! ${dc.total} points.` : dc.i === 0 ? 'Double Catch over: the booster was lost.' : `Booster caught, ship lost. ${dc.total} points.`;
       txt += ` Double Catch: booster ${dc.scores[0] || 0}${dc.i ? ` + ship ${dc.scores[1] || 0}` : ''}${both ? ` + ${Math.round(DOUBLE_BONUS * 100)}% bonus for both` : ''} = ${dc.total} points.`;
       if (dc.total > 0) { st.landed[dc.id] = (st.landed[dc.id] || 0) + (both ? 1 : 0); if (dc.total > (st.best[dc.id] || 0)) { st.best[dc.id] = dc.total; txt += ' A new personal best.'; } } }
-    else txt += ' One down. Now the ship is on its way in, belly first.'; }
+    else { if (dc.flight16 && !s.caught) $('result-head').textContent = 'Booster missed. The ship is still coming.'; txt += dc.flight16 ? (s.caught ? ' Booster caught. The ship is on its way, bigger and slower, to flip and burn.' : ' The booster was missed. The ship is still coming, and this flight will score lower.') : ' One down. Now the ship is on its way in, belly first.'; } }
   else if (s.landed) { st.landed[L.id] = (st.landed[L.id] || 0) + 1; if (sc > (st.best[L.id] || 0)) { st.best[L.id] = sc; txt += ' A new personal best.'; } }
   $('result-text').textContent = txt; write(KEY, st);
   const i = LEVELS.findIndex(l => l.id === L.id), nx = LEVELS[i + 1]; $('next').hidden = L.daily || !s.landed || !nx || nx.mission !== L.mission || !!app.double; if (!$('next').hidden) $('next').textContent = `Next: ${nx.name} (N)`;
   if (app.double && !app.double.done) { $('next').hidden = false; $('next').textContent = 'Now catch the ship (N)'; }
   $('replay').hidden = app.rec.length < 10;
-  app.share = app.double?.done ? `Booster landing, Double Catch\n${app.double.total} points, booster ${app.double.scores[0] || 0}${app.double.scores[1] != null ? `, ship ${app.double.scores[1]}` : ''}\nhttps://dexmlabs.app/booster-landing-game/?level=double-catch` : `Booster landing, ${L.name}\n${s.landed ? `${tower ? 'Caught' : 'Recovered'}, ${sc} points, ${t.dist.toFixed(1)} m from centre at ${t.impact.toFixed(1)} m/s` : 'Lost'}\nhttps://dexmlabs.app/booster-landing-game/`;
-  const today = L.daily && DAILY.get(L.date); if (today) app.share = dailyCard(today); $('share').textContent = today ? 'Copy Daily Drop card' : 'Copy result'; showDailyResult(today);
+  app.share = app.double?.flight16 && app.double.done ? flight16Share({boosterCaught: !!app.double.caught[0], shipCaught: !!app.double.caught[1], score: app.double.total}) : app.double?.done ? `Booster landing, Double Catch\n${app.double.total} points, booster ${app.double.scores[0] || 0}${app.double.scores[1] != null ? `, ship ${app.double.scores[1]}` : ''}\nhttps://dexmlabs.app/booster-landing-game/?level=double-catch` : `Booster landing, ${L.name}\n${s.landed ? `${tower ? 'Caught' : 'Recovered'}, ${sc} points, ${t.dist.toFixed(1)} m from centre at ${t.impact.toFixed(1)} m/s` : 'Lost'}\nhttps://dexmlabs.app/booster-landing-game/`;
+  const today = L.daily && DAILY.get(L.date); if (today) app.share = dailyCard(today);
+  const f16done = !!(app.double?.flight16 && app.double.done);
+  $('share').textContent = today ? 'Copy Daily Drop card' : f16done ? 'Share result' : 'Copy result'; showDailyResult(today);
+  const f16box = $('flight16-result'); if (f16box) { f16box.hidden = !f16done; if (f16done) $('flight16-card').textContent = app.share; }
   renderMissions(); setLevel(app.level); renderDaily(); $('again').focus({preventScroll: true});
   window.BoosterGame.last = {daily: !!L.daily, level: L.id, vehicle: w.v.id, landed: !!s.landed, caught: !!s.caught, score: sc, fault: s.fault?.k || null, touch: s.touch || null,
-    double: app.double ? {stage: app.double.i + 1, done: !!app.double.done, scores: [...app.double.scores], total: app.double.total ?? null} : null};
+    double: app.double ? {stage: app.double.i + 1, done: !!app.double.done, scores: [...app.double.scores], total: app.double.total ?? null, flight16: !!app.double.flight16} : null};
 }
 
 // Sound: off unless switched on. All made here with WebAudio, no files.
@@ -401,17 +440,22 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && app
 document.querySelectorAll('[data-hold]').forEach(b => { const k = b.dataset.hold; b.addEventListener('pointerdown', e => { e.preventDefault(); app.keys[k] = true; b.setPointerCapture?.(e.pointerId); sound(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, () => { app.keys[k] = false; })); b.addEventListener('contextmenu', e => e.preventDefault()); });
 const tap = (id, f) => $(id).addEventListener('click', f);
 tap('th-up', () => thr(throttleUp)); tap('th-down', () => thr(throttleDown)); tap('th-full', () => thr(() => 1)); tap('th-cut', () => thr(() => 0)); tap('legs', legs); tap('pause', () => pause()); tap('resume', () => pause(false));
-function next() { const dc = app.double; if (dc && !dc.done) { dc.i++; return start(level(dc.stages[dc.i]), Math.floor(Math.random() * 2 ** 31), true); } const i = LEVELS.findIndex(l => l.id === app.level); start(LEVELS[Math.min(LEVELS.length - 1, i + 1)].id); }
+function next() { const dc = app.double; if (dc && !dc.done) { dc.i++; return start(dc.flight16 ? dc.stages[dc.i] : level(dc.stages[dc.i]), dc.flight16 ? dc.seed : Math.floor(Math.random() * 2 ** 31), true); } const i = LEVELS.findIndex(l => l.id === app.level); start(LEVELS[Math.min(LEVELS.length - 1, i + 1)].id); }
 // Double Catch: the two catches added up, with a bonus when you catch both.
 const DOUBLE_BONUS = 0.25, doubleTotal = dc => Math.round(dc.scores.reduce((a, b) => a + (b || 0), 0) * (dc.caught.length === 2 && dc.caught.every(Boolean) ? 1 + DOUBLE_BONUS : 1));
-const again = () => app.daily ? startDaily() : start(app.level); // a Double Catch starts again from the booster
+const again = () => app.daily ? startDaily() : app.level === 'flight16' || app.double?.flight16 ? startFlight16() : start(app.level); // a Double Catch starts again from the booster
+function publish(text) {
+  if (app.double?.flight16) return deliverShare(text).then(kind => { if (kind === 'cancelled') return; if (kind === 'shown') { $('share-text').hidden = false; $('share-text').value = text; say('Copy the result below.'); } else say(kind === 'shared' ? 'Result shared.' : 'Result copied.'); });
+  return copyShare(text);
+}
 tap('again', again); tap('daily-play', startDaily); tap('daily-copy', () => { const r = DAILY.get(ukDate()); if (r) copyShare(dailyCard(r)); }); tap('daily-share', () => { const r = DAILY.get(ukDate()); if (r) copyShare(dailyCard(r)); }); tap('next', next); tap('play', () => start(app.level)); tap('replay', startReplay);
-tap('share', () => copyShare(app.share));
-tap('back', () => { cancelAnimationFrame(app.raf); if (app.audio) app.audio.out.gain.value = 0; app.s = null; app.replay = null; $('flight').hidden = true; $('screen-title').hidden = false; document.body.dataset.screen = 'title'; renderMissions(); setLevel(app.level); renderDaily(); scrollTo(0, 0); });
+tap('share', () => publish(app.share)); tap('flight16-play', () => startFlight16()); tap('flight16-copy', () => publish(app.share));
+tap('back', () => { cancelAnimationFrame(app.raf); if (app.audio) app.audio.out.gain.value = 0; app.s = null; app.replay = null; $('flight').hidden = true; $('screen-title').hidden = false; document.body.dataset.screen = 'title'; if (!modeLink()) restoreFlight16Head(); renderMissions(); setLevel(app.level); renderDaily(); renderFlight16(); scrollTo(0, 0); });
 $('sound').checked = !!store().sound; $('sound').addEventListener('change', e => { const st = store(); st.sound = e.target.checked; write(KEY, st); if (e.target.checked && app.s) sound(); });
 // For tests and the curious: read only views of the flight.
-window.BoosterGame = {flights: 0, last: null, state: () => app.s && {...app.s}, world: () => app.w, deck: () => app.s && deck(app.w, app.s.t), level: () => app.level, replaying: () => !!app.replay, start: (id, opts = {}) => { if ('assist' in opts) app.assist = !!opts.assist; start(id); }, daily: () => dailyLevel(), startDaily, next: () => next(), double: () => app.double && {...app.double}, dailyRecord: () => DAILY.get(ukDate()), dailyCard: () => { const r = DAILY.get(ukDate()); return r && dailyCard(r); }};
+window.BoosterGame = {flights: 0, last: null, state: () => app.s && {...app.s}, world: () => app.w, deck: () => app.s && deck(app.w, app.s.t), level: () => app.level, replaying: () => !!app.replay, start: (id, opts = {}) => { if ('assist' in opts) app.assist = !!opts.assist; start(id); }, daily: () => dailyLevel(), startDaily, next: () => next(), double: () => app.double && {...app.double, stages: undefined, sum: app.double.sum || null}, dailyRecord: () => DAILY.get(ukDate()), dailyCard: () => { const r = DAILY.get(ukDate()); return r && dailyCard(r); }, flight16Plan, flight16Score, flight16Share, flight16Line, shareText: () => app.share || ''};
 app.assist = !!store().assist; renderMissions(); setLevel(level(store().level || 'calm').id);
-renderDaily(); tickDaily(); setInterval(tickDaily, 1000);
+renderDaily(); renderFlight16(); tickDaily(); setInterval(tickDaily, 1000);
 const qs = new URLSearchParams(location.search), deep = qs.get('level');
-if (qs.has('daily')) startDaily(); else if (deep && LEVELS.some(l => l.id === deep)) { setLevel(deep); start(deep); }
+if (modeLink()) { applyFlight16Head(); startFlight16(); }
+else if (qs.has('daily')) startDaily(); else if (deep && LEVELS.some(l => l.id === deep)) { setLevel(deep); start(deep); }
