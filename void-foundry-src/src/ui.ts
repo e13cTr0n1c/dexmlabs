@@ -1,11 +1,12 @@
 import { CONFIG } from './config';
 import type { DifficultyId, ReactorId } from './config';
-import { COMBOS, DIFFICULTY_COPY, MACHINES, REACTOR_COPY, TECHS } from './defs';
+import { ACHIEVEMENTS, COMBOS, DIFFICULTY_COPY, MACHINES, REACTOR_COPY, REWARDS, SCENARIOS, shortName, TECHS } from './defs';
+import type { Meta } from './save';
 import type { Settings } from './save';
 import { machineCost, objective, readout, upgradeCost } from './sim';
 import type { MachineKind, World } from './types';
 
-export type Screen = 'menu' | 'new' | 'help' | 'settings' | 'play' | 'pause' | 'abandon' | 'summary';
+export type Screen = 'menu' | 'new' | 'help' | 'settings' | 'play' | 'pause' | 'abandon' | 'summary' | 'achieve';
 export type Sheet = 'none' | 'inspect' | 'research' | 'journal';
 export type Tool = MachineKind | 'select';
 
@@ -30,6 +31,9 @@ export interface Actions {
   remove: () => void;
   weld: () => void;
   beacon: () => void;
+  reward: (id: string) => void;
+  achieve: () => void;
+  convert: () => void;
   zoom: (dir: number) => void;
   shuffle: () => void;
   settingsChange: () => void;
@@ -48,7 +52,8 @@ export interface Shell {
   update(state: HudState, settings: Settings, flags: { resume: boolean; last: boolean }): void;
   toast(text: string): void;
   paintIcons(draw: (ctx: CanvasRenderingContext2D, kind: MachineKind, size: number) => void): void;
-  readSetup(): { seed: number; difficulty: DifficultyId; reactor: ReactorId };
+  setMeta(meta: Meta): void;
+  readSetup(): { seed: number; difficulty: DifficultyId; reactor: ReactorId; scenario: 'drift' | 'rift' | 'storm'; cosmetic: 'amber' | 'cyan' | 'violet' };
   applySettings(settings: Settings): void;
 }
 
@@ -105,10 +110,11 @@ export function mount(root: HTMLElement, act: Actions): Shell {
     el('div', {}),
     toolbar(),
     sheet(),
+    el('div', { id: 'reward', hidden: 'true' }),
     toast,
   );
 
-  overlay.append(menuScreen(), newScreen(), helpScreen(), settingsScreen(), pauseScreen(), abandonScreen(), summaryScreen());
+  overlay.append(menuScreen(), newScreen(), helpScreen(), settingsScreen(), pauseScreen(), abandonScreen(), summaryScreen(), achieveScreen());
 
   root.addEventListener('click', (ev) => {
     const node = (ev.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
@@ -135,13 +141,18 @@ export function mount(root: HTMLElement, act: Actions): Shell {
     else if (name === 'remove') act.remove();
     else if (name === 'weld') act.weld();
     else if (name === 'beacon') act.beacon();
+    else if (name === 'reward') act.reward(node.dataset.id || '');
+    else if (name === 'achieve') act.achieve();
+    else if (name === 'convert') act.convert();
     else if (name === 'zoom') act.zoom(Number(node.dataset.dir || '1'));
     else if (name === 'shuffle') act.shuffle();
     else if (name === 'pick-reactor') setPressed(overlay, 'pick-reactor', node.dataset.id || '');
+    else if (name === 'pick-scenario') setPressed(overlay, 'pick-scenario', node.dataset.id || '');
+    else if (name === 'pick-cosmetic') setPressed(overlay, 'pick-cosmetic', node.dataset.id || '');
     else if (name === 'pick-diff') setPressed(overlay, 'pick-diff', node.dataset.id || '');
     else if (name === 'vfx') setPressed(overlay, 'vfx', node.dataset.id || 'full');
     else if (name === 'motion') setPressed(overlay, 'motion', node.dataset.id || 'full');
-    if (name === 'pick-reactor' || name === 'pick-diff' || name === 'vfx' || name === 'motion') act.settingsChange();
+    if (name === 'pick-reactor' || name === 'pick-scenario' || name === 'pick-cosmetic' || name === 'pick-diff' || name === 'vfx' || name === 'motion') act.settingsChange();
   });
 
   overlay.querySelector('#music')?.addEventListener('input', () => act.settingsChange());
@@ -158,7 +169,7 @@ export function mount(root: HTMLElement, act: Actions): Shell {
       section.hidden = section.dataset.screen !== screen;
     }
     overlay.hidden = screen === 'play';
-    hud.hidden = screen === 'menu' || screen === 'new' || screen === 'help' || screen === 'settings' || screen === 'summary';
+    hud.hidden = screen === 'menu' || screen === 'new' || screen === 'help' || screen === 'settings' || screen === 'summary' || screen === 'achieve';
     if (screen !== 'play') canvas.classList.remove('place');
   }
 
@@ -184,7 +195,7 @@ export function mount(root: HTMLElement, act: Actions): Shell {
       goal.textContent = line;
       live.textContent = line;
     }
-    const ready = world.status === 'run' && world.phase === 'play' && world.bought.includes('beacon');
+    const ready = world.status === 'run' && world.phase === 'play' && world.sector === 3 && world.bought.includes('beacon');
     beacon.hidden = !ready;
     for (const btn of hud.querySelectorAll<HTMLButtonElement>('.tool')) {
       const kind = btn.dataset.kind as MachineKind;
@@ -197,10 +208,26 @@ export function mount(root: HTMLElement, act: Actions): Shell {
     canvas.classList.toggle('place', state.tool !== 'select');
     const sheetEl = hud.querySelector<HTMLElement>('#sheet')!;
     const want = state.sheet !== 'none' || state.selected.kind !== 'none' || state.tool !== 'select';
+    const rewardEl = hud.querySelector<HTMLElement>('#reward')!;
+    const offerKey = (world.offers || []).join(',');
+    if (world.offers && world.offers.length) {
+      rewardEl.hidden = false;
+      if (rewardEl.dataset.key !== offerKey) {
+        rewardEl.dataset.key = offerKey;
+        rewardEl.replaceChildren(
+          el('p', { class: 'sub', text: 'Choose one' }),
+          ...world.offers.map((id) => el('button', { class: 'nav', type: 'button', 'data-act': 'reward', 'data-id': id, text: (REWARDS[id]?.name || id) + '. ' + (REWARDS[id]?.text || '') })),
+        );
+      }
+    } else rewardEl.hidden = true;
+    for (const btn of hud.querySelectorAll<HTMLButtonElement>('.tool')) {
+      btn.hidden = !world.unlocked.includes(btn.dataset.kind as MachineKind);
+    }
     sheetEl.hidden = !want;
     if (!want) return;
     const body = sheetEl.querySelector<HTMLElement>('#sheet-body')!;
     const mode = state.sheet === 'research' || state.sheet === 'journal' ? state.sheet : 'inspect';
+    sheetEl.classList.toggle('tree-open', mode === 'research');
     if (mode === 'research') {
       const key = world.bought.join(',') + ':' + Math.floor(world.resources.research);
       if (key !== researchKey) {
@@ -249,13 +276,49 @@ export function mount(root: HTMLElement, act: Actions): Shell {
         seed: Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : 1,
         reactor: reactor === 'solar' || reactor === 'bulwark' ? reactor : 'foundry',
         difficulty: difficulty === 'relaxed' || difficulty === 'expert' ? difficulty : 'standard',
+        scenario: (pressed(overlay, 'pick-scenario') === 'rift' || pressed(overlay, 'pick-scenario') === 'storm') ? pressed(overlay, 'pick-scenario') as 'rift' | 'storm' : 'drift' as const,
+        cosmetic: (pressed(overlay, 'pick-cosmetic') === 'cyan' || pressed(overlay, 'pick-cosmetic') === 'violet') ? pressed(overlay, 'pick-cosmetic') as 'cyan' | 'violet' : 'amber' as const,
       };
+    },
+    setMeta(next) {
+      for (const btn of overlay.querySelectorAll<HTMLButtonElement>('[data-act="pick-reactor"]')) {
+        btn.hidden = !next.reactors.includes(btn.dataset.id as ReactorId);
+      }
+      for (const btn of overlay.querySelectorAll<HTMLButtonElement>('[data-act="pick-scenario"]')) {
+        btn.hidden = !next.scenarios.includes((btn.dataset.id || 'drift') as 'drift');
+      }
+      for (const btn of overlay.querySelectorAll<HTMLButtonElement>('[data-act="pick-cosmetic"]')) {
+        btn.hidden = !next.cosmetics.includes((btn.dataset.id || 'amber') as 'amber');
+      }
+      const list = overlay.querySelector('#achievements');
+      if (list) {
+        list.replaceChildren(...ACHIEVEMENTS.map((a) => el('li', {}, [
+          el('span', { text: next.achievements.includes(a.id) ? a.name : 'Hidden' }),
+          el('span', { text: next.achievements.includes(a.id) ? a.text : 'Not yet' }),
+        ])));
+      }
+      const unlocks = overlay.querySelector('#unlocks');
+      if (unlocks) {
+        const reactors = next.reactors.map((id) => REACTOR_COPY[id]?.name || id).join(', ');
+        const fields = next.scenarios.map((id) => SCENARIOS[id]?.name || id).join(', ');
+        const colours = next.cosmetics.map((id) => id === 'cyan' ? 'Cyan' : id === 'violet' ? 'Violet' : 'Amber').join(', ');
+        const machines = next.machines.length ? next.machines.map((id) => shortName(id)).join(', ') : 'None yet';
+        unlocks.replaceChildren(
+          el('li', {}, [el('span', { text: 'Wins' }), el('span', { text: String(next.wins) })]),
+          el('li', {}, [el('span', { text: 'Reactors' }), el('span', { text: reactors })]),
+          el('li', {}, [el('span', { text: 'Fields' }), el('span', { text: fields })]),
+          el('li', {}, [el('span', { text: 'Core colours' }), el('span', { text: colours })]),
+          el('li', {}, [el('span', { text: 'Machines' }), el('span', { text: machines })]),
+        );
+      }
     },
     applySettings(settings) {
       (overlay.querySelector('#music') as HTMLInputElement).value = String(settings.music);
       (overlay.querySelector('#sfx') as HTMLInputElement).value = String(settings.sfx);
       (overlay.querySelector('#seed') as HTMLInputElement).value = String(settings.seed);
       setPressed(overlay, 'pick-reactor', settings.reactor);
+      setPressed(overlay, 'pick-scenario', settings.scenario || 'drift');
+      setPressed(overlay, 'pick-cosmetic', settings.cosmetic || 'amber');
       setPressed(overlay, 'pick-diff', settings.difficulty);
       setPressed(overlay, 'vfx', settings.vfx);
       setPressed(overlay, 'motion', settings.motion);
@@ -279,23 +342,36 @@ export function readLiveSettings(root: ParentNode, base: Settings): Settings {
     difficulty: difficulty === 'relaxed' || difficulty === 'expert' ? difficulty : base.difficulty,
     reactor: reactor === 'solar' || reactor === 'bulwark' ? reactor : base.reactor,
     seed: Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : base.seed,
+    scenario: (pressed(root, 'pick-scenario') === 'rift' || pressed(root, 'pick-scenario') === 'storm') ? pressed(root, 'pick-scenario') as 'rift' | 'storm' : base.scenario,
+    cosmetic: (pressed(root, 'pick-cosmetic') === 'cyan' || pressed(root, 'pick-cosmetic') === 'violet') ? pressed(root, 'pick-cosmetic') as 'cyan' | 'violet' : base.cosmetic,
   };
 }
 
 function renderResearch(world: World): HTMLElement {
-  const box = el('div', {}, [el('h2', { text: 'Research' }), el('p', { class: 'dim', text: 'Four technologies open the sector beacon.' })]);
-  for (const tech of TECHS) {
-    const owned = world.bought.includes(tech.id);
-    const open = !owned && tech.requires(world.bought);
-    const row = el('div', { class: owned ? 'tech owned' : 'tech' }, [
-      el('div', {}, [
+  const box = el('div', { class: 'tree-wrap' }, [
+    el('h2', { text: 'Research' }),
+    el('p', { class: 'dim', text: 'Five studies, including a defence study, open the beacon in the last sector.' }),
+  ]);
+  const branches = ['automation', 'drones', 'energy', 'defence', 'research', 'hybrid'] as const;
+  const labels: Record<string, string> = {
+    automation: 'Automation', drones: 'Drones', energy: 'Energy', defence: 'Defence', research: 'Research', hybrid: 'Hybrid',
+  };
+  const grid = el('div', { class: 'tree' });
+  for (const branch of branches) {
+    const col = el('section', { class: 'branch b-' + branch }, [el('h3', { text: labels[branch] })]);
+    for (const tech of TECHS.filter((t) => t.branch === branch)) {
+      const owned = world.bought.includes(tech.id);
+      const open = !owned && tech.requires(world.bought);
+      const row = el('div', { class: 'node' + (owned ? ' owned' : open ? ' open' : ' locked') }, [
         el('strong', { text: tech.name }),
-        el('div', { class: 'dim', text: owned ? 'Installed. ' + tech.text : open ? tech.text + '  ' + tech.cost + ' research' : tech.need }),
-      ]),
-    ]);
-    if (open) row.append(button('Research', 'buy', tech.id));
-    box.append(row);
+        el('div', { class: 'dim', text: owned ? tech.text : open ? tech.text + '  ' + tech.cost + ' research' : tech.need }),
+      ]);
+      if (open) row.append(button('Research', 'buy', tech.id));
+      col.append(row);
+    }
+    grid.append(col);
   }
+  box.append(grid);
   return box;
 }
 
@@ -336,7 +412,8 @@ function renderInspect(world: World, state: HudState): HTMLElement {
     for (const line of info.lines) box.append(el('p', { text: line }));
     if (info.patterns.length) box.append(el('p', { class: 'dim', text: 'Active: ' + info.patterns.join(', ') }));
     const actions = el('div', { class: 'rowbtns' });
-    if (m.level < 2) actions.append(button('Improve  ' + upgradeCost(m.kind), 'upgrade'));
+    if (m.level < 3) actions.append(button('Improve  ' + upgradeCost(m.kind, m.level), 'upgrade'));
+    if (m.kind === 'convert') actions.append(button('Switch flow', 'convert'));
     actions.append(button('Remove', 'remove'));
     box.append(actions);
     return box;
@@ -401,6 +478,7 @@ function menuScreen(): HTMLElement {
     hide(button('Last expedition', 'last', '', 'nav')),
     button('New expedition', 'new', '', 'nav'),
     button('How to play', 'help', '', 'nav'),
+    button('Achievements', 'achieve', '', 'nav'),
     button('Settings', 'settings', '', 'nav'),
     el('a', { class: 'home', href: 'https://dexmlabs.app/', text: 'dexmlabs.app' }),
   ]);
@@ -426,6 +504,18 @@ function newScreen(): HTMLElement {
     el('p', { class: 'sub', text: 'New expedition' }),
     el('h3', { class: 'lab', text: 'Reactor' }),
     reactors,
+    el('h3', { class: 'lab', text: 'Field' }),
+    el('div', {}, [
+      scenarioButton('drift'),
+      scenarioButton('rift'),
+      scenarioButton('storm'),
+    ]),
+    el('h3', { class: 'lab', text: 'Core colour' }),
+    el('div', { class: 'seg' }, [
+      cosmeticButton('amber', 'Amber'),
+      cosmeticButton('cyan', 'Cyan'),
+      cosmeticButton('violet', 'Violet'),
+    ]),
     el('h3', { class: 'lab', text: 'Difficulty' }),
     diffs,
     el('label', { class: 'seed', text: 'Seed' }, [
@@ -437,6 +527,30 @@ function newScreen(): HTMLElement {
   ]);
 }
 
+function scenarioButton(id: 'drift' | 'rift' | 'storm'): HTMLElement {
+  return el('button', { class: 'choice', 'data-act': 'pick-scenario', 'data-id': id, type: 'button' }, [
+    el('b', { text: SCENARIOS[id].name }),
+    el('small', { text: SCENARIOS[id].line }),
+  ]);
+}
+
+function cosmeticButton(id: string, name: string): HTMLElement {
+  return el('button', { class: 'choice', 'data-act': 'pick-cosmetic', 'data-id': id, type: 'button' }, [
+    el('b', { text: name }),
+  ]);
+}
+
+function achieveScreen(): HTMLElement {
+  return el('section', { class: 'panel', 'data-screen': 'achieve', hidden: 'true' }, [
+    el('p', { class: 'sub', text: 'Achievements' }),
+    el('h3', { class: 'lab', text: 'Unlocks' }),
+    el('ul', { class: 'keys', id: 'unlocks' }),
+    el('h3', { class: 'lab', text: 'Record' }),
+    el('ul', { class: 'keys', id: 'achievements' }),
+    button('Back', 'back', '', 'nav'),
+  ]);
+}
+
 function helpScreen(): HTMLElement {
   return el('section', { class: 'panel help', 'data-screen': 'help', hidden: 'true' }, [
     el('p', { class: 'sub', text: 'How to play' }),
@@ -444,12 +558,12 @@ function helpScreen(): HTMLElement {
     el('p', { text: 'Mining lasers cut rock into matter. Solar collectors make energy. Refineries beside lasers raise the yield. Labs spend matter and energy to make research. Capacitors store energy and steady what they touch. Turrets keep drifters and siphons off the core.' }),
     el('p', { text: 'Machines run on their own. What you place beside them changes how they run. Found patterns are kept in the journal.' }),
     el('p', { text: 'Drifters crack the hull. Siphons latch on and bleed the core until a turret clears them. Shard storms stall anything that is not beside a capacitor, and they crack the hull unless a capacitor sits beside the reactor.' }),
-    el('p', { text: 'Research four technologies to open the sector beacon. Raise it when you can survive the answer. The expedition autosaves on this device.' }),
+    el('p', { text: 'The expedition has three sectors. Fill the gate, choose one reward, and the next field opens. New machines join the rack as you go. In the last sector, research the beacon and break the guardian.' }),
     el('ul', { class: 'keys' }, [
       key('Left click', 'Select or place'),
       key('Drag', 'Pan the field'),
       key('Scroll', 'Zoom'),
-      key('1 to 6', 'Choose a machine'),
+      key('Number keys', 'Choose a machine on the rack'),
       key('X', 'Remove the selected machine'),
       key('Space', 'Pause'),
       key('T', 'Research'),
@@ -573,15 +687,6 @@ function res(kind: string, name: string, value: Text, rateText: Text): HTMLEleme
 
 function key(k: string, v: string): HTMLElement {
   return el('li', {}, [el('span', { text: k }), el('span', { text: v })]);
-}
-
-function shortName(kind: MachineKind): string {
-  if (kind === 'laser') return 'Laser';
-  if (kind === 'refinery') return 'Refinery';
-  if (kind === 'solar') return 'Solar';
-  if (kind === 'capacitor') return 'Capacitor';
-  if (kind === 'lab') return 'Lab';
-  return 'Turret';
 }
 
 function hide(node: HTMLButtonElement): HTMLButtonElement {

@@ -2,7 +2,7 @@ import { CONFIG } from './config';
 import type { DifficultyId, ReactorId } from './config';
 import { D8, dist, reactorCenter } from './grid';
 import {
-  buyTech, canPlace, laserRange, machineCost, openSides, place, raiseBeacon, step, upgrade, upgradeCost, weld,
+  buyTech, canPlace, laserRange, machineCost, openSides, pickReward, place, raiseBeacon, step, upgrade, upgradeCost, weld,
 } from './sim';
 import type { MachineKind, World } from './types';
 
@@ -92,6 +92,10 @@ function tryPlace(world: World, kind: MachineKind, score: (x: number, y: number)
 }
 
 function decide(world: World, strategy: Strategy) {
+  if (world.offers?.length) {
+    pickReward(world, world.offers[0]);
+    return;
+  }
   const plan = PLANS[strategy];
   const core = reactorCenter();
   if (world.hull < world.hullMax * 0.62) weld(world);
@@ -151,6 +155,19 @@ function decide(world: World, strategy: Strategy) {
     })) return;
   }
 
+  if (world.sector >= 2 && world.unlocked.includes('bay') && count(world, 'bay') < 1) {
+    const probe = { level: 1, kind: 'laser' as const, id: 0, x: 0, y: 0, stunned: 0, worked: false, born: 0, cool: 0, targetX: -1, targetY: -1, angle: 0, latch: 0 };
+    const range = laserRange(world, probe);
+    if (tryPlace(world, 'bay', (x, y) => oreScore(world, x, y, range) - dist(x, y, core.x, core.y))) return;
+  }
+  if (world.sector >= 2 && world.unlocked.includes('fab') && count(world, 'bay') > 0 && count(world, 'fab') < 1) {
+    const bay = world.machines.find((m) => m.kind === 'bay');
+    if (bay && tryPlace(world, 'fab', (x, y) => (Math.max(Math.abs(x - bay.x), Math.abs(y - bay.y)) === 1 ? 30 : -1e9))) return;
+  }
+  if (world.sector >= 3 && world.unlocked.includes('repair') && count(world, 'repair') < 1 && strategy !== 'greedy') {
+    if (tryPlace(world, 'repair', (x, y) => (besideCore(x, y) ? 12 : 0) - dist(x, y, core.x, core.y))) return;
+  }
+
   const surplus = world.rates.eIn > world.rates.eOut + 0.45 || world.time > 70;
   if (plan.lab > 0 && count(world, 'lab') < plan.lab && surplus && world.resources.matter > 24) {
     if (tryPlace(world, 'lab', (x, y) => {
@@ -181,7 +198,7 @@ function decide(world: World, strategy: Strategy) {
     if (world.bought.length !== before) return;
   }
 
-  const ready = world.phase === 'play' && world.bought.includes('beacon')
+  const ready = world.phase === 'play' && world.sector === 3 && world.bought.includes('beacon')
     && count(world, 'turret') >= plan.raise
     && world.hull > world.hullMax * (strategy === 'greedy' ? 0.2 : 0.5)
     && world.resources.matter >= CONFIG.beacon.matter
@@ -190,7 +207,24 @@ function decide(world: World, strategy: Strategy) {
   if (ready) raiseBeacon(world);
 }
 
-export function runStrategy(world: World, strategy: Strategy, limitSeconds = 16 * 60): Report {
+export function advance(world: World, strategy: Strategy, seconds: number): { kinds: string[]; notes: string[] } {
+  const kinds = new Set<string>();
+  const notes = new Set<string>();
+  const ticks = Math.max(1, Math.round(seconds * CONFIG.hz));
+  for (let i = 0; i < ticks && world.status === 'run' && !world.offers; i++) {
+    if (world.tick % 20 === 0) decide(world, strategy);
+    const ev = step(world);
+    for (const t of world.threats) kinds.add(t.kind);
+    for (const e of ev) {
+      if (e.type === 'warn' || e.type === 'storm' || e.type === 'depleted' || e.type === 'sector') {
+        if (e.text) notes.add(e.text);
+      }
+    }
+  }
+  return { kinds: [...kinds], notes: [...notes] };
+}
+
+export function runStrategy(world: World, strategy: Strategy, limitSeconds = 22 * 60): Report {
   const limit = Math.round(limitSeconds * CONFIG.hz);
   while (world.status === 'run' && world.tick < limit) {
     if (world.tick % 20 === 0) decide(world, strategy);

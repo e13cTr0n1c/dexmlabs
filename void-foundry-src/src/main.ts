@@ -1,6 +1,6 @@
 import './styles.css';
 import { AudioBus } from './audio';
-import { runStrategy } from './bot';
+import { advance as advanceRun, runStrategy } from './bot';
 import type { Strategy } from './bot';
 import { CONFIG } from './config';
 import type { DifficultyId, ReactorId } from './config';
@@ -8,11 +8,13 @@ import { isReactorCell, reactorCenter } from './grid';
 import { cellAt, Stage } from './render';
 import type { Camera } from './render';
 import {
-  clearExpedition, loadExpedition, loadSettings, saveExpedition, saveSettings,
+  clearExpedition, grantAchievement, loadExpedition, loadMeta, loadSettings, saveExpedition, saveMeta, saveSettings,
 } from './save';
-import type { Settings } from './save';
+import type { Meta, Settings } from './save';
+import { MACHINES } from './defs';
+import { ACHIEVEMENTS } from './defs';
 import {
-  buyTech, canPlace, createWorld, demolish, machineCost, place, raiseBeacon, runTicks, step, upgrade, weld,
+  buyTech, canPlace, createWorld, demolish, machineCost, pickReward, place, raiseBeacon, runTicks, step, toggleConvert, upgrade, weld,
 } from './sim';
 import type { MachineKind, SimEvent, World } from './types';
 import { fillSummary, mount, readLiveSettings } from './ui';
@@ -24,7 +26,10 @@ if (!(app instanceof HTMLElement)) throw new Error('Missing app root');
 const audio = new AudioBus();
 const stage = new Stage();
 const settings = loadSettings();
-let saved = loadExpedition();
+const loaded = loadExpedition();
+let saved = loaded.world;
+let meta: Meta = loadMeta();
+let legacy = loaded.notice;
 let screen: Screen = 'menu';
 let backTo: Screen = 'menu';
 let world: World | null = null;
@@ -47,11 +52,41 @@ const ui = mount(app, {
     const setup = ui.readSetup();
     settings.seed = setup.seed;
     settings.difficulty = setup.difficulty;
-    settings.reactor = setup.reactor;
+    settings.reactor = meta.reactors.includes(setup.reactor) ? setup.reactor : 'foundry';
+    settings.scenario = meta.scenarios.includes(setup.scenario) ? setup.scenario : 'drift';
+    settings.cosmetic = meta.cosmetics.includes(setup.cosmetic) ? setup.cosmetic : 'amber';
     saveSettings(settings);
-    begin(createWorld(setup));
+    begin(createWorld({
+      seed: setup.seed,
+      difficulty: setup.difficulty,
+      reactor: settings.reactor,
+      scenario: settings.scenario,
+      cosmetic: settings.cosmetic,
+      unlocked: [...new Set<MachineKind>(['laser', 'refinery', 'solar', 'capacitor', 'lab', 'turret', ...meta.machines])],
+    }));
   },
   help: () => { backTo = screen === 'play' ? 'pause' : screen; goto('help'); },
+  achieve: () => { backTo = screen === 'play' ? 'pause' : screen; ui.setMeta(meta); goto('achieve'); },
+  reward: (id) => {
+    if (!world) return;
+    const before = world.sector;
+    const reason = pickReward(world, id);
+    if (reason) ui.toast(reason);
+    else {
+      audio.play('upgrade');
+      ui.toast(world.sector === 2 ? 'Drone bay, fabricator and repair are on the rack.' : 'Amplifier, converter and relay are on the rack.');
+      if (before === 1) remember('gate');
+      if (world.sector === 3) remember('rift');
+      saveExpedition(world);
+      syncMeta();
+    }
+  },
+  convert: () => {
+    if (!world || selected.kind !== 'machine' || !selected.id) return;
+    const reason = toggleConvert(world, selected.id);
+    if (reason) ui.toast(reason);
+    else audio.play('ui');
+  },
   settings: () => { backTo = screen === 'play' ? 'pause' : screen; goto('settings'); },
   back: () => goto(backTo === 'help' || backTo === 'settings' ? 'menu' : backTo),
   resume: () => { if (world) goto('play'); },
@@ -81,6 +116,8 @@ const ui = mount(app, {
 });
 
 ui.applySettings(settings);
+ui.setMeta(meta);
+if (legacy) ui.toast(legacy);
 audio.setMusic(settings.music);
 audio.setSfx(settings.sfx);
 ui.paintIcons((ctx, kind, size) => stage.icon(ctx, kind, size));
@@ -169,10 +206,12 @@ window.addEventListener('keydown', (ev) => {
     else if (tool !== 'select') tool = 'select';
     else if (screen === 'play') goto('pause');
     else if (screen === 'pause' || screen === 'help' || screen === 'settings' || screen === 'abandon') goto(screen === 'pause' ? 'play' : backTo);
-  } else if (screen === 'play' && key >= '1' && key <= '6') {
-    const kinds: MachineKind[] = ['laser', 'refinery', 'solar', 'capacitor', 'lab', 'turret'];
-    const next = kinds[Number(key) - 1];
-    tool = tool === next ? 'select' : next;
+  } else if (screen === 'play' && world && '1234567890qe'.includes(key)) {
+    const live = world;
+    const rack = MACHINES.filter((m) => live.unlocked.includes(m.kind));
+    const index = '1234567890qe'.indexOf(key);
+    const next = rack[index];
+    if (next) tool = tool === next.kind ? 'select' : next.kind;
   } else if (screen === 'play' && key === 'x') actRemove();
   else if (screen === 'play' && key === 't') sheet = sheet === 'research' ? 'none' : 'research';
   else if (screen === 'play' && key === 'j') sheet = sheet === 'journal' ? 'none' : 'journal';
@@ -285,6 +324,8 @@ function clickField() {
     if (result.reason) ui.toast(result.reason);
     else {
       audio.play('build');
+      stage.absorb(result.events, settings.vfx, settings.motion);
+      if (result.machine!.kind === 'laser') remember('cut');
       selected = { kind: 'machine', id: result.machine!.id };
       sheet = 'none';
       saveExpedition(world);
@@ -315,9 +356,15 @@ function actBuy(id: string) {
 
 function actUpgrade() {
   if (!world || selected.kind !== 'machine' || !selected.id) return;
+  const machine = world.machines.find((m) => m.id === selected.id);
   const reason = upgrade(world, selected.id);
   if (reason) ui.toast(reason);
-  else { audio.play('upgrade'); ui.toast('Improved.'); saveExpedition(world); }
+  else {
+    audio.play('upgrade');
+    ui.toast('Improved.');
+    if (machine) stage.absorb([{ type: 'upgrade', x: machine.x + 0.5, y: machine.y + 0.5 }], settings.vfx, settings.motion);
+    saveExpedition(world);
+  }
 }
 
 function actRemove() {
@@ -351,6 +398,7 @@ function handleEvents(events: SimEvent[]) {
   for (const e of events) {
     if ((e.type === 'warn' || e.type === 'beacon' || e.type === 'discover') && e.text) {
       ui.toast(e.type === 'discover' ? 'Pattern found: ' + e.text : e.text);
+      if (e.type === 'discover') remember('pattern');
       audio.play(e.type === 'discover' ? 'discover' : 'warn');
     } else if (e.type === 'storm' && e.text) {
       ui.toast(e.text === 'Shard storm' ? 'Shard storm.' : e.text);
@@ -364,6 +412,17 @@ function handleEvents(events: SimEvent[]) {
   }
   if (ended && world.status !== 'run') {
     audio.play(world.status === 'won' ? 'win' : 'lose');
+    if (world.status === 'won') {
+      remember('win');
+      if (!meta.reactors.includes('solar')) meta.reactors.push('solar');
+      if (world.machines.filter((m) => m.kind === 'turret').length >= 2 && !meta.reactors.includes('bulwark')) meta.reactors.push('bulwark');
+      if (!meta.scenarios.includes('storm')) meta.scenarios.push('storm');
+      if (!meta.scenarios.includes('rift')) meta.scenarios.push('rift');
+      if (!meta.cosmetics.includes('cyan')) meta.cosmetics.push('cyan');
+      meta.wins += 1;
+      saveMeta(meta);
+      ui.setMeta(meta);
+    } else remember('lesson');
     saveExpedition(world);
     saved = world;
     showSummary(world);
@@ -396,6 +455,34 @@ function makeShowcase(): World {
   return field;
 }
 
+function remember(id: string) {
+  if (grantAchievement(meta, id)) {
+    const found = ACHIEVEMENTS.find((a) => a.id === id);
+    ui.toast(found ? 'Achievement: ' + found.name : 'Achievement');
+    ui.setMeta(meta);
+  }
+}
+
+function syncMeta() {
+  if (!world) return;
+  let changed = false;
+  for (const kind of world.unlocked) {
+    if (['laser', 'refinery', 'solar', 'capacitor', 'lab', 'turret'].includes(kind)) continue;
+    if (!meta.machines.includes(kind)) {
+      meta.machines.push(kind);
+      changed = true;
+    }
+  }
+  if (world.discoveries.length >= 8 && !meta.cosmetics.includes('violet')) {
+    meta.cosmetics.push('violet');
+    changed = true;
+  }
+  if (changed) {
+    saveMeta(meta);
+    ui.setMeta(meta);
+  }
+}
+
 function clamp(n: number, a: number, b: number): number {
   return Math.max(a, Math.min(b, n));
 }
@@ -419,6 +506,10 @@ const foundryApi = {
   },
   aim(x: number, y: number) {
     return { sx: stage.w / 2 + (x - cam.x) * cam.zoom, sy: stage.h / 2 + (y - cam.y) * cam.zoom };
+  },
+  advance(strategy: Strategy, seconds: number) {
+    if (!world) return null;
+    return advanceRun(world, strategy, seconds);
   },
   autoplay(strategy: Strategy) {
     if (!world) return null;

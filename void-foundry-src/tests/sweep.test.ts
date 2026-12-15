@@ -17,6 +17,6 @@ it('several seeds and all three difficulties can be finished or clearly lost', (
     const report = runStrategy(createWorld({ seed, difficulty, reactor }), strategy);
     expect(report.status, `${strategy} ${reactor} ${difficulty} ${seed}`).toBe('won');
     expect(report.seconds).toBeGreaterThan(120);
-    expect(report.seconds).toBeLessThan(16 * 60);
+    expect(report.seconds).toBeLessThan(22 * 60);
   }
 }, 120000);
