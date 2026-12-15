@@ -1,8 +1,7 @@
 /**
  * Every balance number for the slice lives here.
  * Machine behaviour reads this file. Do not scatter tuning values.
- * A later pass can add drone bay, fabricator, signal amplifier,
- * repair station, matter converter and quantum relay beside these.
+ * All twelve machines, sector gates and events are tuned here.
  */
 export const CONFIG = {
   hz: 20,
@@ -95,6 +94,21 @@ export const CONFIG = {
 
   ice: { matter: 0.5, research: 0.14 },
 
+  drone: { cost: 22, upgrade: 16, draw: 0.32, speed: 3.2, carry: 4.5, mine: 1.15 },
+  fab: { cost: 20, upgrade: 16, draw: 0.72, matter: 0.42 },
+  amp: { cost: 16, upgrade: 14, draw: 0.38, solar: 0.32, range: 0.5 },
+  repair: { cost: 18, upgrade: 14, draw: 0.36, heal: 1.7 },
+  convert: { cost: 16, upgrade: 14, draw: 0.12, rate: 0.85, ratio: 0.6, ratioRef: 0.82 },
+  relay: { cost: 24, upgrade: 18, draw: 0.5, research: 1.48, energy: 1.35 },
+
+  gate: { s1: 46, s2matter: 72, s2research: 8 },
+  sectors: { s1rate: 0.72, s2rate: 1.05, s3rate: 1.22 },
+
+  wisp: { hp: 16, speed: 2.15, damage: 4, drain: 16 },
+  splitter: { hp: 36, speed: 0.86, damage: 8 },
+  burster: { hp: 28, speed: 1.25, damage: 14, radius: 2.35, stun: 1.6 },
+  events: { every: 78, warn: 5 },
+
   tech: {
     ore: { cost: 12, mine: 0.2 },
     panel: { cost: 12, solar: 0.18 },
@@ -105,6 +119,12 @@ export const CONFIG = {
     kinetic: { cost: 20, damage: 0.25 },
     plating: { cost: 28, hull: 40 },
     beacon: { cost: 96 },
+    frames: { cost: 16, carry: 0.35 },
+    swarm: { cost: 22, speed: 0.2 },
+    coils: { cost: 18, boost: 0.12 },
+    doctrine: { cost: 18, heal: 0.3 },
+    quantum: { cost: 24, research: 0.2 },
+    print: { cost: 16, matter: 0.2 },
   },
 
   beacon: { matter: 46, energy: 30, charge: 18 },

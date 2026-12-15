@@ -1,8 +1,8 @@
 # Void Foundry
 
-A browser expedition. You are a reactor in a generated asteroid field. Mine, build, and let the machines run. Hold the hull, research a beacon, and break the sector guardian.
+A browser expedition. You are a reactor in a generated asteroid field. Mine, build, and let the machines run. Cross three sectors, choose a reward at each gate, and break the sector guardian.
 
-This is the vertical slice: one complete expedition, six machines, and room in the code for the rest of the roster. There is no account, no server, and no tracker.
+Twelve machines are in the game. The first sector starts with six. The rack grows as you advance, and milestones keep those unlocks for the next expedition. There is no account, no server, and no tracker.
 
 ## Install
 
@@ -63,8 +63,22 @@ Machines run on their own once placed.
 - **Energy Capacitor** raises the energy store and lowers the draw of machines beside it. Two capacitors together hold more. A capacitor beside the reactor stops a shard storm cracking the hull. A capacitor beside a turret makes it fire faster, at a higher energy cost.
 - **Research Laboratory** spends matter and energy to make research. Beside both a refinery and a solar collector it runs as a field institute: faster research, more matter spent.
 - **Defensive Turret** shoots threats. Beside the reactor it watches further. Beside another turret it hits harder.
+- **Drone Bay** launches drones that fly to rock, cut it, and carry matter home. It joins the rack in sector two.
+- **Fabricator** prints matter from energy. Beside a drone bay it fields an extra drone and prints more slowly.
+- **Repair Station** restores hull. Beside the reactor it is faster.
+- **Signal Amplifier** boosts neighbours. A solar panel beside one makes more energy and loses open ground.
+- **Matter Converter** turns spare matter into energy, or energy back into matter. A refinery beside it improves the rate.
+- **Quantum Relay** beside a lab specialises research. Output rises and the lab draws more energy.
 
-Research is instant once you can pay. Four technologies open the sector beacon. Raising it spends matter and energy, then the guardian arrives. Break the guardian and the expedition is won. If the hull reaches 0, it is lost, and the summary says what struck the core.
+Research is a tree with branches for automation, drones, energy, defence, research and a hybrid beacon. Five technologies, including kinetic loads or reactor plating, open the beacon. You can only raise it in the last sector.
+
+Each machine improves twice. Later tiers cost more and work harder.
+
+The expedition has three sectors. Fill the gate, then pick one of three rewards. The field is dealt again, your machines stay, and the rack grows. Sector two adds drones, fabricators and repair. Sector three adds amplifiers, converters and relays, then the guardian.
+
+Splitters break into drifters. Wisps drain energy. Bursters blow the hull. Shard storms, brownouts, rich pulses and ore showers are warned before they land. Asteroids drift, and rich rock breaks into a smaller piece.
+
+Milestones live in `voidfoundry:meta`: reactors, machines, fields, core colours and achievements. They expand the next expedition. They do not trivialise a run. An older expedition save is cleared with a notice, so it cannot crash the new field.
 
 Three threats:
 
@@ -100,14 +114,13 @@ The simulation ticks at 20 Hz. Rendering uses the frame clock and does not chang
 
 `localStorage` keys, also listed on the cookies page:
 
-- `voidfoundry:expedition` is the field, machines, research, and threats.
-- `voidfoundry:settings` is music, effects, visuals, motion, and the last new expedition choices.
+- `voidfoundry:expedition` is the field, machines, drones, sector and research.
+- `voidfoundry:settings` is music, effects, visuals, motion and the last new expedition choices.
+- `voidfoundry:meta` is unlocked reactors, machines, fields, core colours and achievements.
 
 ### Adding a machine later
 
-The slice ships six of the twelve. The others (mining drone bay, fabricator, signal amplifier, repair station, matter converter, quantum relay) are not in the toolbar and have no placeholder buttons.
-
-To add one:
+To add another machine later:
 
 1. Add its numbers to `config.ts`.
 2. Add a `MachineKind`, a def in `defs.ts`, and a draw branch in `render.ts`.

@@ -1,5 +1,5 @@
 import { dist, inBounds, isReactorCell, reactorCenter } from './grid';
-import { makeRng } from './rng';
+import { hash2, makeRng } from './rng';
 import type { Asteroid, AsteroidKind } from './types';
 
 /** Seeded asteroid field. The centre stays clear so the first machines have room. */
@@ -24,7 +24,12 @@ export function generateField(seed: number): Asteroid[] {
       : kind === 'ice'
         ? 40 + Math.floor(roll * 18)
         : 76 + Math.floor(roll * 36);
-    list.push({ x: gx, y: gy, kind, ore, max: ore });
+    const h = hash2(gx, gy);
+    list.push({
+      x: gx, y: gy, kind, ore, max: ore, ox: 0, oy: 0, split: false,
+      vx: ((h % 100) / 100 - 0.5) * 0.1,
+      vy: (((h >>> 8) % 100) / 100 - 0.5) * 0.1,
+    });
   };
 
   for (let i = 0; i < 4; i++) {

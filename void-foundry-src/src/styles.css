@@ -99,6 +99,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .tech { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(160, 190, 210, 0.12); }
 .tech button { background: transparent; border: 0; color: var(--cyan); letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; }
 .tech.owned { color: var(--dim); }
+#reward {
+  position: absolute; left: 50%; top: 16%; transform: translateX(-50%);
+  width: min(420px, 92vw); pointer-events: auto;
+  background: rgba(7, 11, 18, 0.9); border: 1px solid var(--line); padding: 16px 18px;
+}
+#reward .nav { width: 100%; }
 #toast {
   position: absolute; left: 16px; bottom: 108px; max-width: min(420px, 70vw);
   color: var(--amber); letter-spacing: 0.02em; font-size: 13px;

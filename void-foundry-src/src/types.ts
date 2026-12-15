@@ -1,10 +1,12 @@
 import type { DifficultyId, ReactorId } from './config';
 
-export type MachineKind = 'laser' | 'refinery' | 'solar' | 'capacitor' | 'lab' | 'turret';
+export type MachineKind = 'laser' | 'refinery' | 'solar' | 'capacitor' | 'lab' | 'turret' | 'bay' | 'fab' | 'amp' | 'repair' | 'convert' | 'relay';
 export type AsteroidKind = 'rock' | 'rich' | 'ice';
-export type ThreatKind = 'drifter' | 'siphon' | 'guardian' | 'bolt';
+export type ThreatKind = 'drifter' | 'siphon' | 'guardian' | 'bolt' | 'splitter' | 'wisp' | 'burster';
 export type Phase = 'play' | 'charge' | 'guardian';
 export type Status = 'run' | 'won' | 'lost';
+export type ScenarioId = 'drift' | 'rift' | 'storm';
+export type CosmeticId = 'amber' | 'cyan' | 'violet';
 
 export interface Asteroid {
   x: number;
@@ -12,6 +14,22 @@ export interface Asteroid {
   kind: AsteroidKind;
   ore: number;
   max: number;
+  ox?: number;
+  oy?: number;
+  vx?: number;
+  vy?: number;
+  split?: boolean;
+}
+
+export interface Drone {
+  id: number;
+  bay: number;
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  carry: number;
+  state: 'seek' | 'back';
 }
 
 export interface Machine {
@@ -28,6 +46,8 @@ export interface Machine {
   targetY: number;
   angle: number;
   latch: number;
+  /** 0 sends matter to energy. 1 sends energy to matter. */
+  mode?: number;
 }
 
 export interface Threat {
@@ -94,10 +114,27 @@ export interface Adj {
 }
 
 export interface World {
-  v: 1;
+  v: 2;
   seed: number;
   difficulty: DifficultyId;
   reactor: ReactorId;
+  scenario: ScenarioId;
+  cosmetic: CosmeticId;
+  sector: 1 | 2 | 3;
+  sectorTime: number;
+  sectorMined: number;
+  sectorResearch: number;
+  offers: string[] | null;
+  unlocked: MachineKind[];
+  drones: Drone[];
+  nextDrone: number;
+  bonusMine: number;
+  bonusEnergyCap: number;
+  bonusDrones: number;
+  brownout: number;
+  surge: number;
+  eventAcc: number;
+  event: { id: string; timer: number } | null;
   tick: number;
   time: number;
   status: Status;
@@ -129,7 +166,7 @@ export interface World {
 }
 
 export interface SimEvent {
-  type: 'mine' | 'shot' | 'hit' | 'storm' | 'warn' | 'discover' | 'place' | 'research' | 'upgrade' | 'win' | 'lose' | 'beacon' | 'depleted';
+  type: 'mine' | 'shot' | 'hit' | 'storm' | 'warn' | 'discover' | 'place' | 'research' | 'upgrade' | 'win' | 'lose' | 'beacon' | 'depleted' | 'sector' | 'reward';
   x: number;
   y: number;
   x2?: number;
@@ -142,4 +179,7 @@ export interface NewRun {
   difficulty: DifficultyId;
   reactor: ReactorId;
   showcase?: boolean;
+  scenario?: ScenarioId;
+  cosmetic?: CosmeticId;
+  unlocked?: MachineKind[];
 }

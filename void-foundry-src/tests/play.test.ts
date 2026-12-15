@@ -9,7 +9,8 @@ describe('full expeditions', () => {
     console.log('balanced', JSON.stringify(report));
     expect(report.status).toBe('won');
     expect(report.seconds).toBeGreaterThan(150);
-    expect(report.seconds).toBeLessThan(16 * 60);
+    expect(report.seconds).toBeLessThan(22 * 60);
+    expect(report.techs.length).toBeGreaterThan(4);
     expect(report.discoveries.length).toBeGreaterThanOrEqual(4);
   }, 60000);
 

@@ -5,7 +5,7 @@ import { generateField } from '../src/field';
 import { importState, exportState } from '../src/serialize';
 import {
   buyTech, canPlace, computeAdj, createWorld, demolish, laserTarget, machineCost, openSides,
-  place, raiseBeacon, runTicks, step, upgrade, weld,
+  pickReward, place, raiseBeacon, runTicks, step, upgrade, weld,
 } from '../src/sim';
 import type { MachineKind, World } from '../src/types';
 
@@ -308,9 +308,12 @@ describe('threats and the expedition', () => {
     buyTech(world, 'panel');
     buyTech(world, 'kinetic');
     buyTech(world, 'methods');
+    buyTech(world, 'plating');
     fund(world);
     expect(buyTech(world, 'beacon')).toBeNull();
     expect(buyTech(world, 'beacon')).toContain('Already');
+    expect(raiseBeacon(world)).toContain('last sector');
+    world.sector = 3;
     world.resources.matter = 0;
     expect(raiseBeacon(world)).toContain('matter');
     fund(world);
@@ -451,6 +454,61 @@ describe('build rules', () => {
     fund(world);
     expect(upgrade(world, solar.id)).toBeNull();
     expect(solar.level).toBe(2);
+    fund(world);
+    expect(upgrade(world, solar.id)).toBeNull();
+    expect(solar.level).toBe(3);
     expect(upgrade(world, solar.id)).toContain('improved');
+  });
+});
+
+describe('sectors and the new machines', () => {
+  it('opens a gate and brings the next rack', () => {
+    const world = createWorld({ seed: 3, difficulty: 'standard', reactor: 'foundry' });
+    world.sectorMined = 80;
+    runTicks(world, 1);
+    expect(world.offers?.length).toBe(3);
+    expect(world.sector).toBe(1);
+    const picked = world.offers![0];
+    expect(pickReward(world, picked)).toBeNull();
+    expect(world.sector).toBe(2);
+    expect(world.unlocked).toContain('bay');
+    expect(world.offers).toBeNull();
+  });
+
+  it('a drone bay brings matter home and a fabricator grows the fleet', () => {
+    const world = createWorld({
+      seed: 9, difficulty: 'standard', reactor: 'foundry',
+      unlocked: ['laser', 'refinery', 'solar', 'capacitor', 'lab', 'turret', 'bay', 'fab', 'relay'],
+    });
+    world.asteroids = [{ x: 6, y: 6, kind: 'rock', ore: 200, max: 200, ox: 0, oy: 0, vx: 0, vy: 0, split: false }];
+    const bay = place(world, 'bay', 8, 8).machine!;
+    place(world, 'fab', 8, 9);
+    fund(world);
+    runTicks(world, CONFIG.hz * 8);
+    expect(world.drones.length).toBeGreaterThan(0);
+    expect(world.resources.matter).toBeGreaterThan(100);
+    expect(world.discoveries).toContain('fleet');
+    expect(bay.id).toBeGreaterThan(0);
+  });
+
+  it('a relay beside a lab outproduces a lone lab', () => {
+    const world = createWorld({
+      seed: 2, difficulty: 'standard', reactor: 'foundry',
+      unlocked: ['laser', 'refinery', 'solar', 'capacitor', 'lab', 'turret', 'relay'],
+    });
+    world.asteroids = [];
+    const lab = place(world, 'lab', 4, 4).machine!;
+    fund(world);
+    const alone = computeAdj(world, new Set(world.machines.map((m) => m.id))).lab.get(lab.id)!.r;
+    place(world, 'relay', 5, 4);
+    fund(world);
+    const boosted = computeAdj(world, new Set(world.machines.map((m) => m.id))).lab.get(lab.id)!.r;
+    expect(boosted).toBeGreaterThan(alone * 1.3);
+    runTicks(world, 2);
+    expect(world.discoveries).toContain('quantum');
+  });
+
+  it('an older expedition save is rejected cleanly', () => {
+    expect(importState({ v: 1, world: { v: 1, machines: [], asteroids: [], threats: [] } })).toBeNull();
   });
 });

@@ -1,13 +1,14 @@
+import { STARTER } from './defs';
 import { derive } from './sim';
-import type { Asteroid, Machine, MachineKind, Threat, ThreatKind, World } from './types';
+import type { Asteroid, Drone, Machine, MachineKind, Threat, ThreatKind, World } from './types';
 
-const KINDS = new Set<MachineKind>(['laser', 'refinery', 'solar', 'capacitor', 'lab', 'turret']);
-const THREATS = new Set<ThreatKind>(['drifter', 'siphon', 'guardian', 'bolt']);
+const KINDS = new Set<MachineKind>(['laser', 'refinery', 'solar', 'capacitor', 'lab', 'turret', 'bay', 'fab', 'amp', 'repair', 'convert', 'relay']);
+const THREATS = new Set<ThreatKind>(['drifter', 'siphon', 'guardian', 'bolt', 'splitter', 'wisp', 'burster']);
 const DIFF = new Set(['relaxed', 'standard', 'expert']);
 const REACTORS = new Set(['foundry', 'solar', 'bulwark']);
 
 export interface SaveFile {
-  v: 1;
+  v: 2;
   world: Record<string, unknown>;
 }
 
@@ -37,15 +38,15 @@ function copyRoll(raw: unknown): World['roll'] | null {
 export function exportState(world: World): SaveFile {
   const { powered: _p, adj: _a, rates: _r, ...rest } = world;
   void _p; void _a; void _r;
-  return { v: 1, world: structuredClone(rest) as Record<string, unknown> };
+  return { v: 2, world: structuredClone(rest) as Record<string, unknown> };
 }
 
 export function importState(data: unknown): World | null {
   if (!data || typeof data !== 'object') return null;
   const file = data as Partial<SaveFile>;
-  if (file.v !== 1 || !file.world || typeof file.world !== 'object') return null;
+  if (file.v !== 2 || !file.world || typeof file.world !== 'object') return null;
   const raw = file.world;
-  if (raw.v !== 1) return null;
+  if (raw.v !== 2) return null;
   if (!DIFF.has(String(raw.difficulty)) || !REACTORS.has(String(raw.reactor))) return null;
   if (!Array.isArray(raw.machines) || !Array.isArray(raw.asteroids) || !Array.isArray(raw.threats)) return null;
   if (!Array.isArray(raw.bought) || !Array.isArray(raw.discoveries)) return null;
@@ -63,7 +64,7 @@ export function importState(data: unknown): World | null {
     if (seen.has(key)) return null;
     seen.add(key);
     machines.push({
-      id: num(m.id), kind: m.kind, x: m.x, y: m.y, level: m.level >= 2 ? 2 : 1,
+      id: num(m.id), kind: m.kind, x: m.x, y: m.y, level: m.level >= 3 ? 3 : m.level >= 2 ? 2 : 1, mode: num(m.mode),
       stunned: Math.max(0, num(m.stunned)), worked: !!m.worked, born: num(m.born),
       cool: Math.max(0, num(m.cool)), targetX: num(m.targetX, -1), targetY: num(m.targetY, -1),
       angle: num(m.angle), latch: num(m.latch),
@@ -75,7 +76,10 @@ export function importState(data: unknown): World | null {
     if (!item || typeof item !== 'object') return null;
     const a = item as Asteroid;
     if (a.kind !== 'rock' && a.kind !== 'rich' && a.kind !== 'ice') return null;
-    asteroids.push({ x: num(a.x), y: num(a.y), kind: a.kind, ore: Math.max(0, num(a.ore)), max: Math.max(1, num(a.max, 1)) });
+    asteroids.push({
+      x: num(a.x), y: num(a.y), kind: a.kind, ore: Math.max(0, num(a.ore)), max: Math.max(1, num(a.max, 1)),
+      ox: num(a.ox), oy: num(a.oy), vx: num(a.vx), vy: num(a.vy), split: !!a.split,
+    });
   }
 
   const threats: Threat[] = [];
@@ -96,11 +100,46 @@ export function importState(data: unknown): World | null {
   const status = raw.status === 'won' || raw.status === 'lost' ? raw.status : 'run';
   const phase = raw.phase === 'charge' || raw.phase === 'guardian' ? raw.phase : 'play';
 
+  const drones: Drone[] = [];
+  if (Array.isArray(raw.drones)) {
+    for (const item of raw.drones) {
+      if (!item || typeof item !== 'object') continue;
+      const d = item as Drone;
+      drones.push({
+        id: num(d.id), bay: num(d.bay), x: num(d.x), y: num(d.y), tx: num(d.tx), ty: num(d.ty),
+        carry: num(d.carry), state: d.state === 'back' ? 'back' : 'seek',
+      });
+    }
+  }
+  const unlocked = Array.isArray(raw.unlocked)
+    ? raw.unlocked.filter((id): id is MachineKind => typeof id === 'string' && KINDS.has(id as MachineKind))
+    : [...STARTER];
+  const sector = raw.sector === 2 || raw.sector === 3 ? raw.sector : 1;
+  const scenario = raw.scenario === 'rift' || raw.scenario === 'storm' ? raw.scenario : 'drift';
+  const cosmetic = raw.cosmetic === 'cyan' || raw.cosmetic === 'violet' ? raw.cosmetic : 'amber';
+
   const world = {
-    v: 1 as const,
+    v: 2 as const,
     seed: num(raw.seed) >>> 0,
     difficulty: raw.difficulty as World['difficulty'],
     reactor: raw.reactor as World['reactor'],
+    scenario,
+    cosmetic,
+    sector,
+    sectorTime: num(raw.sectorTime),
+    sectorMined: num(raw.sectorMined),
+    sectorResearch: num(raw.sectorResearch),
+    offers: Array.isArray(raw.offers) ? raw.offers.filter((id) => typeof id === 'string') : null,
+    unlocked: unlocked.length ? unlocked : [...STARTER],
+    drones,
+    nextDrone: Math.max(1, num(raw.nextDrone, 1)),
+    bonusMine: num(raw.bonusMine),
+    bonusEnergyCap: num(raw.bonusEnergyCap),
+    bonusDrones: num(raw.bonusDrones),
+    brownout: num(raw.brownout),
+    surge: num(raw.surge),
+    eventAcc: num(raw.eventAcc),
+    event: raw.event && typeof raw.event === 'object' ? { id: String((raw.event as { id?: string }).id || ''), timer: num((raw.event as { timer?: number }).timer) } : null,
     tick: num(raw.tick),
     time: num(raw.time),
     status,

@@ -106,6 +106,7 @@ export class Stage {
     this.drawLinks(ctx, world, cam, opts);
     this.drawReactor(ctx, world, cam, opts);
     for (const m of world.machines) this.drawMachine(ctx, world, cam, m, opts, false);
+    this.drawDrones(ctx, world, cam);
     this.drawBeams(ctx, world, cam, opts);
     this.drawThreats(ctx, world, cam, opts);
     this.drawMotes(ctx, cam);
@@ -206,7 +207,7 @@ export class Stage {
   private drawAsteroids(ctx: CanvasRenderingContext2D, world: World, cam: Camera) {
     for (const a of world.asteroids) {
       if (a.ore <= 0) continue;
-      const p = this.toScreen(cam, a.x, a.y);
+      const p = this.toScreen(cam, a.x + (a.ox ?? 0), a.y + (a.oy ?? 0));
       const s = cam.zoom;
       const h = hash2(a.x, a.y);
       const n = 6 + (h % 3);
@@ -237,7 +238,7 @@ export class Stage {
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.beginPath();
-      ctx.strokeStyle = a.kind === 'ice' ? 'rgba(140, 220, 255, 0.7)' : 'rgba(240, 170, 90, 0.75)';
+      ctx.strokeStyle = a.ore < a.max * 0.45 ? 'rgba(255, 120, 80, 0.85)' : a.kind === 'ice' ? 'rgba(140, 220, 255, 0.7)' : 'rgba(240, 170, 90, 0.75)';
       ctx.lineWidth = Math.max(1, s * 0.04);
       const cx = p.x + s / 2;
       const cy = p.y + s / 2;
@@ -275,8 +276,10 @@ export class Stage {
     ctx.beginPath();
     ctx.arc(s / 2, s / 2, s * 0.14, 0, Math.PI * 2);
     const core = ctx.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s * 0.16);
-    core.addColorStop(0, '#fff4d2');
-    core.addColorStop(0.45, AMBER);
+    const glow = world.cosmetic === 'cyan' ? '#bff6ff' : world.cosmetic === 'violet' ? '#e4d6ff' : '#fff4d2';
+    const mid = world.cosmetic === 'cyan' ? CYAN : world.cosmetic === 'violet' ? VIOLET : AMBER;
+    core.addColorStop(0, glow);
+    core.addColorStop(0.45, mid);
     core.addColorStop(1, 'rgba(92, 225, 255, 0.15)');
     ctx.fillStyle = core;
     ctx.fill();
@@ -368,6 +371,55 @@ export class Stage {
       ctx.beginPath();
       ctx.arc(x + s * 0.84, y + s * 0.2, s * 0.04, 0, Math.PI * 2);
       ctx.fill();
+      if (!still && m.worked) {
+        ctx.strokeStyle = CYAN;
+        ctx.beginPath();
+        ctx.arc(x + s * 0.5, y + s * 0.42, s * 0.12, time * 0.004, time * 0.004 + 1.2);
+        ctx.stroke();
+      }
+    } else if (m.kind === 'bay') {
+      metal(ctx, x + pad, y + s * 0.34, body, s * 0.4, 4);
+      ctx.strokeStyle = CYAN;
+      ctx.beginPath();
+      ctx.arc(x + s * 0.5, y + s * 0.52, s * 0.16, still ? 0 : time * 0.005, (still ? 0 : time * 0.005) + Math.PI * 1.4);
+      ctx.stroke();
+    } else if (m.kind === 'fab') {
+      metal(ctx, x + pad, y + s * 0.28, body, s * 0.48, 3);
+      ctx.fillStyle = AMBER;
+      ctx.fillRect(x + s * 0.38, y + s * 0.4, s * 0.24, still ? s * 0.16 : s * (0.1 + (Math.sin(time * 0.01) * 0.5 + 0.5) * 0.12));
+    } else if (m.kind === 'amp') {
+      metal(ctx, x + s * 0.38, y + s * 0.22, s * 0.24, s * 0.56, 2);
+      ctx.strokeStyle = CYAN;
+      ctx.beginPath();
+      ctx.arc(x + s * 0.5, y + s * 0.28, s * 0.16, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (m.kind === 'repair') {
+      metal(ctx, x + pad, y + s * 0.32, body, s * 0.4, 3);
+      ctx.strokeStyle = '#9dffb0';
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.5, y + s * 0.38);
+      ctx.lineTo(x + s * 0.5, y + s * 0.66);
+      ctx.moveTo(x + s * 0.36, y + s * 0.52);
+      ctx.lineTo(x + s * 0.64, y + s * 0.52);
+      ctx.stroke();
+    } else if (m.kind === 'convert') {
+      metal(ctx, x + pad, y + s * 0.3, body * 0.45, s * 0.4, 3);
+      metal(ctx, x + s * 0.48, y + s * 0.3, body * 0.45, s * 0.4, 3);
+      ctx.fillStyle = AMBER;
+      ctx.fillRect(x + s * 0.22, y + s * 0.44, s * 0.12, s * 0.12);
+      ctx.fillStyle = CYAN;
+      ctx.fillRect(x + s * 0.62, y + s * 0.44, s * 0.12, s * 0.12);
+    } else if (m.kind === 'relay') {
+      metal(ctx, x + s * 0.28, y + s * 0.28, s * 0.44, s * 0.44, s * 0.2);
+      ctx.strokeStyle = VIOLET;
+      ctx.beginPath();
+      ctx.arc(x + s * 0.5, y + s * 0.5, s * 0.12, 0, Math.PI * 2);
+      ctx.stroke();
+      if (!still) {
+        ctx.beginPath();
+        ctx.arc(x + s * 0.5, y + s * 0.5, s * 0.22, time * 0.003, time * 0.003 + 0.8);
+        ctx.stroke();
+      }
     } else {
       ctx.beginPath();
       ctx.fillStyle = '#2a333e';
@@ -420,8 +472,34 @@ export class Stage {
       const my = (a.y + b.y) / 2 - cam.zoom * 0.4;
       ctx.quadraticCurveTo(mx, my, b.x, b.y);
       ctx.stroke();
+      const t = ((opts.time * 0.0004) + m.id * 0.17) % 1;
+      const u = 1 - t;
+      const px = u * u * a.x + 2 * u * t * mx + t * t * b.x;
+      const py = u * u * a.y + 2 * u * t * my + t * t * b.y;
+      ctx.fillStyle = m.kind === 'solar' ? CYAN : AMBER;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
+  }
+
+  private drawDrones(ctx: CanvasRenderingContext2D, world: World, cam: Camera) {
+    for (const d of world.drones) {
+      const p = this.toScreen(cam, d.x, d.y);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.atan2(d.ty - d.y, d.tx - d.x));
+      ctx.fillStyle = d.carry > 0.2 ? AMBER : CYAN;
+      ctx.beginPath();
+      ctx.moveTo(7, 0);
+      ctx.lineTo(-5, 4);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-5, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   private drawBeams(ctx: CanvasRenderingContext2D, world: World, cam: Camera, opts: PaintOpts) {
@@ -477,6 +555,11 @@ export class Stage {
         ctx.strokeStyle = VIOLET;
         ctx.stroke();
         ctx.restore();
+      } else if (t.kind === 'wisp' || t.kind === 'burster' || t.kind === 'splitter') {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, t.kind === 'burster' ? cam.zoom * 0.22 : cam.zoom * 0.16, 0, Math.PI * 2);
+        ctx.fillStyle = t.kind === 'wisp' ? CYAN : t.kind === 'burster' ? DANGER : '#c47a55';
+        ctx.fill();
       } else if (t.kind === 'bolt') {
         ctx.strokeStyle = AMBER;
         ctx.lineWidth = 2;
