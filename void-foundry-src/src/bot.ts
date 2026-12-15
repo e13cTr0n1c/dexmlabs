@@ -207,6 +207,23 @@ function decide(world: World, strategy: Strategy) {
   if (ready) raiseBeacon(world);
 }
 
+export function advance(world: World, strategy: Strategy, seconds: number): { kinds: string[]; notes: string[] } {
+  const kinds = new Set<string>();
+  const notes = new Set<string>();
+  const ticks = Math.max(1, Math.round(seconds * CONFIG.hz));
+  for (let i = 0; i < ticks && world.status === 'run' && !world.offers; i++) {
+    if (world.tick % 20 === 0) decide(world, strategy);
+    const ev = step(world);
+    for (const t of world.threats) kinds.add(t.kind);
+    for (const e of ev) {
+      if (e.type === 'warn' || e.type === 'storm' || e.type === 'depleted' || e.type === 'sector') {
+        if (e.text) notes.add(e.text);
+      }
+    }
+  }
+  return { kinds: [...kinds], notes: [...notes] };
+}
+
 export function runStrategy(world: World, strategy: Strategy, limitSeconds = 22 * 60): Report {
   const limit = Math.round(limitSeconds * CONFIG.hz);
   while (world.status === 'run' && world.tick < limit) {

@@ -42,7 +42,7 @@ Vite `base` is `./`, so scripts and styles are relative (`./assets/...`). Commit
 
 - Left click selects, or places the chosen machine.
 - Drag pans. Scroll zooms. In and Out do the same.
-- Keys 1 to 6 choose a machine. Press the same key again to cancel.
+- Keys 1 to 9, then 0, Q and E, choose a machine. Press the same key again to cancel.
 - X removes the selected machine. Early on, removal returns the full cost. Later it returns 60 percent.
 - Space pauses. Esc cancels a placement, closes a panel, or pauses.
 - T opens research. J opens the journal.
@@ -74,16 +74,21 @@ Research is a tree with branches for automation, drones, energy, defence, resear
 
 Each machine improves twice. Later tiers cost more and work harder.
 
-The expedition has three sectors. Fill the gate, then pick one of three rewards. The field is dealt again, your machines stay, and the rack grows. Sector two adds drones, fabricators and repair. Sector three adds amplifiers, converters and relays, then the guardian.
+The expedition has three sectors, and each one plays differently. Sector one is a quiet belt: threats stay sparse and storms stay distant. Sector two is a rift: rock yields more, panels run dim, and storms come early. Sector three is the guardian lane: threats press harder. Fill the gate, then pick one of three rewards. The field is dealt again, your machines stay, and the rack grows. Sector two adds drones, fabricators and repair. Sector three adds amplifiers, converters and relays, then the guardian.
+
+The field is drawn in the browser. A soft nebula sits behind three star layers that move with the camera, and debris drifts across the grid. Each of the twelve machines has a metal body and moving parts, and each looks different when it is idle, working, or unpowered. Higher tiers add brighter marks. Packets travel the lines between machines. Building, improving, impacts and broken rock throw sparks. Energy sources glow. A big hit shakes the view. Reduced motion and the visuals setting turn those effects down or off.
 
 Splitters break into drifters. Wisps drain energy. Bursters blow the hull. Shard storms, brownouts, rich pulses and ore showers are warned before they land. Asteroids drift, and rich rock breaks into a smaller piece.
 
 Milestones live in `voidfoundry:meta`: reactors, machines, fields, core colours and achievements. They expand the next expedition. They do not trivialise a run. An older expedition save is cleared with a notice, so it cannot crash the new field.
 
-Three threats:
+Threats:
 
 - **Drifters** move into the core and crack the hull.
 - **Siphons** latch onto a machine and bleed the core until a turret kills them.
+- **Splitters** break into two drifters when they are hurt.
+- **Wisps** drain energy as they reach the core.
+- **Bursters** blow the hull and stall nearby machines.
 - **Shard storms** are warned first. They stall machines that are not beside a capacitor, and they damage the hull unless a capacitor is beside the reactor.
 
 The guardian is the end of the expedition, not a fourth ambient threat. It orbits, fires bolts, and sends in more drifters.
@@ -92,7 +97,9 @@ Three reactors change the opening, not the rules. Foundry Core is balanced. Sola
 
 Relaxed, Standard, and Expert change how fast threats arrive and how hard they hit. They do not add a timer. You can wait. You can pause. There is no streak and no cost for leaving.
 
-A careful foundry on Standard finishes in about ten minutes. A bulwark that builds turrets early takes a little longer and has hull to spare. A solar heart that spends on panels and a lab can finish sooner. Building no turret loses the core to a siphon in a few minutes. Expert is winnable if you still build defence before you raise the beacon.
+A careful foundry on Standard finishes in about nine and a half minutes. A bulwark that builds turrets early takes about ten and a half minutes and has hull to spare. A solar heart finishes in a similar time to the foundry. Building no turret loses the core to a siphon in a few minutes. Expert is winnable if you still build defence before you raise the beacon.
+
+Achievements and the unlocks you keep (reactors, fields, core colours, extra machines) are on the main menu.
 
 ## Architecture
 
@@ -103,7 +110,7 @@ src/field.ts      seeded asteroid field
 src/sim.ts        fixed timestep, placement, power, combat
 src/serialize.ts  save and load
 src/bot.ts        scripted expeditions used by the tests
-src/render.ts     procedural canvas
+src/render.ts     procedural canvas, backdrop, machines and effects
 src/audio.ts      procedural music and effects
 src/ui.ts         screens and the hud
 src/save.ts       localStorage

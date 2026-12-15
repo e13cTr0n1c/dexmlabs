@@ -79,6 +79,19 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .tool[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
 .tool:disabled { opacity: 0.4; }
 
+#sheet.tree-open { width: min(860px, 96vw); }
+.tree { display: grid; grid-template-columns: repeat(3, minmax(140px, 1fr)); gap: 10px 14px; }
+.branch h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.branch.b-automation h3 { color: var(--amber); }
+.branch.b-drones h3 { color: #9ad7ff; }
+.branch.b-energy h3 { color: var(--cyan); }
+.branch.b-defence h3 { color: var(--danger); }
+.branch.b-research h3 { color: var(--violet); }
+.branch.b-hybrid h3 { color: #f3efe2; }
+.node { margin: 0 0 8px; padding: 6px 8px; border-left: 2px solid rgba(160, 190, 210, 0.35); }
+.node.open { border-left-color: var(--cyan); }
+.node.owned { border-left-color: var(--amber); }
+.node strong { display: block; font-size: 13px; }
 #sheet {
   position: absolute; top: 58px; right: 0; bottom: 0; width: min(320px, 92vw);
   padding: 16px 16px 24px;
@@ -101,10 +114,14 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .tech.owned { color: var(--dim); }
 #reward {
   position: absolute; left: 50%; top: 16%; transform: translateX(-50%);
-  width: min(420px, 92vw); pointer-events: auto;
-  background: rgba(7, 11, 18, 0.9); border: 1px solid var(--line); padding: 16px 18px;
+  width: min(440px, 92vw); pointer-events: auto;
+  background: rgba(7, 11, 18, 0.96); border: 1px solid var(--line); padding: 16px 18px;
 }
-#reward .nav { width: 100%; }
+#reward button.nav {
+  display: block; width: 100%; background: #121820; color: #e7eef6; text-align: left;
+  white-space: normal; line-height: 1.35; border: 0; border-bottom: 1px solid rgba(160, 190, 210, 0.35);
+  padding: 10px 8px; font-size: 14px; letter-spacing: 0.02em; text-transform: none;
+}
 #toast {
   position: absolute; left: 16px; bottom: 108px; max-width: min(420px, 70vw);
   color: var(--amber); letter-spacing: 0.02em; font-size: 13px;
@@ -153,7 +170,8 @@ h3.lab { margin: 16px 0 6px; font-size: 11px; letter-spacing: 0.16em; text-trans
   .topbar { flex-wrap: wrap; }
   .objective { order: 5; flex-basis: 100%; min-height: 32px; border-top: 1px solid var(--line); }
   .res { min-width: 0; flex: 1; }
-  #sheet { top: auto; bottom: 0; width: 100%; max-height: 46%; background: rgba(7, 11, 18, 0.94); }
+  #sheet, #sheet.tree-open { top: auto; bottom: 0; width: 100%; max-height: 52%; background: rgba(7, 11, 18, 0.94); }
+  .tree { grid-template-columns: 1fr; }
   #toolbar { max-width: 100%; overflow-x: auto; }
   .panel { width: 100%; background: rgba(7, 11, 18, 0.9); }
 }

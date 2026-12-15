@@ -1,6 +1,6 @@
 import './styles.css';
 import { AudioBus } from './audio';
-import { runStrategy } from './bot';
+import { advance as advanceRun, runStrategy } from './bot';
 import type { Strategy } from './bot';
 import { CONFIG } from './config';
 import type { DifficultyId, ReactorId } from './config';
@@ -324,6 +324,7 @@ function clickField() {
     if (result.reason) ui.toast(result.reason);
     else {
       audio.play('build');
+      stage.absorb(result.events, settings.vfx, settings.motion);
       if (result.machine!.kind === 'laser') remember('cut');
       selected = { kind: 'machine', id: result.machine!.id };
       sheet = 'none';
@@ -355,9 +356,15 @@ function actBuy(id: string) {
 
 function actUpgrade() {
   if (!world || selected.kind !== 'machine' || !selected.id) return;
+  const machine = world.machines.find((m) => m.id === selected.id);
   const reason = upgrade(world, selected.id);
   if (reason) ui.toast(reason);
-  else { audio.play('upgrade'); ui.toast('Improved.'); saveExpedition(world); }
+  else {
+    audio.play('upgrade');
+    ui.toast('Improved.');
+    if (machine) stage.absorb([{ type: 'upgrade', x: machine.x + 0.5, y: machine.y + 0.5 }], settings.vfx, settings.motion);
+    saveExpedition(world);
+  }
 }
 
 function actRemove() {
@@ -499,6 +506,10 @@ const foundryApi = {
   },
   aim(x: number, y: number) {
     return { sx: stage.w / 2 + (x - cam.x) * cam.zoom, sy: stage.h / 2 + (y - cam.y) * cam.zoom };
+  },
+  advance(strategy: Strategy, seconds: number) {
+    if (!world) return null;
+    return advanceRun(world, strategy, seconds);
   },
   autoplay(strategy: Strategy) {
     if (!world) return null;

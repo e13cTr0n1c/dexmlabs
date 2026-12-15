@@ -234,6 +234,7 @@ export function computeAdj(world: World, powered: Set<number>): Adj {
       if (near(map, m.x, m.y, D8, 'amp').length) mult *= 1 + CONFIG.amp.range * 0.35;
       mult *= 1 + world.bonusMine;
       if (world.surge > 0) mult *= 1.28;
+      if (world.sector === 2) mult *= 1.14;
       adj.laserMult.set(m.id, mult);
       if (bonus > 0) note(adj, m.id, 'Bore link', 'bore');
     }
@@ -263,6 +264,8 @@ export function computeAdj(world: World, powered: Set<number>): Adj {
         note(adj, m.id, 'Solar bus', 'signal');
       }
       if (world.scenario === 'rift') mult *= 0.86;
+      if (world.sector === 2) mult *= 0.88;
+      if (world.sector === 3) mult *= 1.06;
       if (world.brownout > 0) mult *= 0.72;
       adj.solarMult.set(m.id, base * mult);
       if (open >= 3) note(adj, m.id, 'Open sky', 'sky');
@@ -564,9 +567,20 @@ export function objective(world: World): string {
   if (!world.machines.some((m) => m.kind === 'laser')) return 'Place a mining laser beside an asteroid';
   if (!world.machines.some((m) => m.kind === 'solar')) return 'Place a solar collector on open ground';
   if (world.sectorTime < 90 && !world.machines.some((m) => m.kind === 'turret')) return 'Place a turret before the field answers';
-  if (world.sector < 3) return 'Fill the gate. Mined ' + Math.floor(world.sectorMined) + ' of ' + (world.sector === 1 ? CONFIG.gate.s1 : CONFIG.gate.s2matter);
-  if (world.bought.filter((id) => id !== 'beacon').length < 5) return 'Research five technologies, then the beacon';
-  return 'Finish the sector beacon research';
+  if (world.sector < 3) return 'Fill the gate. Mined ' + Math.floor(world.sectorMined) + ' of ' + (world.sector === 1 ? CONFIG.gate.s1 : CONFIG.gate.s2matter) + '.' + sectorNote(world);
+  if (world.bought.filter((id) => id !== 'beacon').length < 5) return 'Research five technologies, then the beacon.' + sectorNote(world);
+  return 'Finish the sector beacon research.' + sectorNote(world);
+}
+
+function sectorNote(world: World): string {
+  if (world.brownout > 0) return ' Brownout. Panels are dim.';
+  if (world.surge > 0) return ' Rich pulse. Lasers cut faster.';
+  if (world.event?.id === 'brownout') return ' A brownout is building.';
+  if (world.event?.id === 'pulse') return ' A rich pulse is building.';
+  if (world.event?.id === 'shower') return ' An ore shower is incoming.';
+  if (world.sector === 1) return ' Quiet belt. Threats stay sparse and storms stay distant.';
+  if (world.sector === 2) return ' Rift haze. Rock yields more and panels run dim. Storms come early.';
+  return ' Guardian lane. Threats press harder.';
 }
 
 function rollPush(world: World, mIn: number, mOut: number, eIn: number, eOut: number, rIn: number, rOut: number) {
@@ -1083,15 +1097,13 @@ function stepSpawns(world: World, ev: SimEvent[], rate: number) {
   const rng = rngOf(world);
   const roll = rng.next();
   world.rng = rng.state();
-  const siphonAt = world.sector === 1 ? CONFIG.spawns.siphonAt : world.sector === 2 ? 55 : 28;
-  if (world.sectorTime >= siphonAt) {
-    const p = world.sector === 1 ? CONFIG.spawns.siphonChance[0] : world.sector === 2 ? 0.34 : 0.42;
-    if (roll < p * 0.45 && world.sector >= 2) spawnBurster(world);
-    else if (roll < p * 0.75 && world.sector >= 2) spawnWisp(world);
-    else if (roll < p) spawnSiphon(world);
-    else if (roll < p + 0.18 && world.sector >= 2) spawnSplitter(world);
-    else spawnDrifter(world, false);
-  } else spawnDrifter(world, false);
+  const siphonAt = world.sector === 1 ? 70 : 16;
+  if (world.sector >= 2 && roll < 0.18) spawnWisp(world);
+  else if (world.sector >= 2 && roll < 0.32) spawnSplitter(world);
+  else if (world.sector >= 2 && roll < 0.44) spawnBurster(world);
+  else if (world.sectorTime >= siphonAt && roll < 0.62) spawnSiphon(world);
+  else if (world.sector === 1 && world.sectorTime > 80 && roll < 0.25) spawnWisp(world);
+  else spawnDrifter(world, false);
 }
 
 function stepStormClock(world: World, ev: SimEvent[]) {
@@ -1282,7 +1294,7 @@ function spawnBurster(world: World): Threat {
 }
 
 function stepEvents(world: World, ev: SimEvent[]) {
-  if (world.sector < 2 && world.scenario !== 'storm') return;
+  if (world.sector < 2 && world.scenario !== 'storm' && world.sectorTime < 75) return;
   if (world.event) {
     world.event.timer -= DT;
     if (world.event.timer > 0) return;
@@ -1310,7 +1322,8 @@ function stepEvents(world: World, ev: SimEvent[]) {
     return;
   }
   world.eventAcc += DT;
-  if (world.eventAcc < CONFIG.events.every) return;
+  const every = world.sector <= 1 ? 70 : 34;
+  if (world.eventAcc < every) return;
   world.eventAcc = 0;
   const rng = rngOf(world);
   const roll = rng.next();

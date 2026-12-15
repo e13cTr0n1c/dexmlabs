@@ -227,6 +227,7 @@ export function mount(root: HTMLElement, act: Actions): Shell {
     if (!want) return;
     const body = sheetEl.querySelector<HTMLElement>('#sheet-body')!;
     const mode = state.sheet === 'research' || state.sheet === 'journal' ? state.sheet : 'inspect';
+    sheetEl.classList.toggle('tree-open', mode === 'research');
     if (mode === 'research') {
       const key = world.bought.join(',') + ':' + Math.floor(world.resources.research);
       if (key !== researchKey) {
@@ -296,6 +297,20 @@ export function mount(root: HTMLElement, act: Actions): Shell {
           el('span', { text: next.achievements.includes(a.id) ? a.text : 'Not yet' }),
         ])));
       }
+      const unlocks = overlay.querySelector('#unlocks');
+      if (unlocks) {
+        const reactors = next.reactors.map((id) => REACTOR_COPY[id]?.name || id).join(', ');
+        const fields = next.scenarios.map((id) => SCENARIOS[id]?.name || id).join(', ');
+        const colours = next.cosmetics.map((id) => id === 'cyan' ? 'Cyan' : id === 'violet' ? 'Violet' : 'Amber').join(', ');
+        const machines = next.machines.length ? next.machines.map((id) => shortName(id)).join(', ') : 'None yet';
+        unlocks.replaceChildren(
+          el('li', {}, [el('span', { text: 'Wins' }), el('span', { text: String(next.wins) })]),
+          el('li', {}, [el('span', { text: 'Reactors' }), el('span', { text: reactors })]),
+          el('li', {}, [el('span', { text: 'Fields' }), el('span', { text: fields })]),
+          el('li', {}, [el('span', { text: 'Core colours' }), el('span', { text: colours })]),
+          el('li', {}, [el('span', { text: 'Machines' }), el('span', { text: machines })]),
+        );
+      }
     },
     applySettings(settings) {
       (overlay.querySelector('#music') as HTMLInputElement).value = String(settings.music);
@@ -333,19 +348,30 @@ export function readLiveSettings(root: ParentNode, base: Settings): Settings {
 }
 
 function renderResearch(world: World): HTMLElement {
-  const box = el('div', {}, [el('h2', { text: 'Research' }), el('p', { class: 'dim', text: 'Four technologies open the sector beacon.' })]);
-  for (const tech of TECHS) {
-    const owned = world.bought.includes(tech.id);
-    const open = !owned && tech.requires(world.bought);
-    const row = el('div', { class: owned ? 'tech owned' : 'tech' }, [
-      el('div', {}, [
+  const box = el('div', { class: 'tree-wrap' }, [
+    el('h2', { text: 'Research' }),
+    el('p', { class: 'dim', text: 'Five studies, including a defence study, open the beacon in the last sector.' }),
+  ]);
+  const branches = ['automation', 'drones', 'energy', 'defence', 'research', 'hybrid'] as const;
+  const labels: Record<string, string> = {
+    automation: 'Automation', drones: 'Drones', energy: 'Energy', defence: 'Defence', research: 'Research', hybrid: 'Hybrid',
+  };
+  const grid = el('div', { class: 'tree' });
+  for (const branch of branches) {
+    const col = el('section', { class: 'branch b-' + branch }, [el('h3', { text: labels[branch] })]);
+    for (const tech of TECHS.filter((t) => t.branch === branch)) {
+      const owned = world.bought.includes(tech.id);
+      const open = !owned && tech.requires(world.bought);
+      const row = el('div', { class: 'node' + (owned ? ' owned' : open ? ' open' : ' locked') }, [
         el('strong', { text: tech.name }),
-        el('div', { class: 'dim', text: owned ? 'Installed. ' + tech.text : open ? tech.text + '  ' + tech.cost + ' research' : tech.need }),
-      ]),
-    ]);
-    if (open) row.append(button('Research', 'buy', tech.id));
-    box.append(row);
+        el('div', { class: 'dim', text: owned ? tech.text : open ? tech.text + '  ' + tech.cost + ' research' : tech.need }),
+      ]);
+      if (open) row.append(button('Research', 'buy', tech.id));
+      col.append(row);
+    }
+    grid.append(col);
   }
+  box.append(grid);
   return box;
 }
 
@@ -452,6 +478,7 @@ function menuScreen(): HTMLElement {
     hide(button('Last expedition', 'last', '', 'nav')),
     button('New expedition', 'new', '', 'nav'),
     button('How to play', 'help', '', 'nav'),
+    button('Achievements', 'achieve', '', 'nav'),
     button('Settings', 'settings', '', 'nav'),
     el('a', { class: 'home', href: 'https://dexmlabs.app/', text: 'dexmlabs.app' }),
   ]);
@@ -516,6 +543,9 @@ function cosmeticButton(id: string, name: string): HTMLElement {
 function achieveScreen(): HTMLElement {
   return el('section', { class: 'panel', 'data-screen': 'achieve', hidden: 'true' }, [
     el('p', { class: 'sub', text: 'Achievements' }),
+    el('h3', { class: 'lab', text: 'Unlocks' }),
+    el('ul', { class: 'keys', id: 'unlocks' }),
+    el('h3', { class: 'lab', text: 'Record' }),
     el('ul', { class: 'keys', id: 'achievements' }),
     button('Back', 'back', '', 'nav'),
   ]);
