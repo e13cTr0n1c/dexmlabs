@@ -53,6 +53,42 @@ await t('Daily: same landing for everyone, sites rotate, scoring by precision an
   assert.match(G.shareText(s, '#7', 'commander', d.world.site, true), /^Apollo landing #7 Commander, .+\nLanded, \d+ points\n(🟩|🟨|🟥){5}\n/u);
   assert.equal(G.grid({safe: true}), '⬜⬜⬜⬜⬜');
 });
+await t('Far pads are landable and stay clear of the target', () => {
+  for (const site of S.SITES) for (const tier of Object.keys(S.TIERS)) {
+    const w = S.makeWorld(site, 99, tier);
+    assert.ok(w.pads.length >= 2, site.id);
+    for (const p of w.pads) {
+      assert.ok(Math.abs(p.x) >= 1300 && Math.abs(p.x) <= w.W - 400, p.id);
+      assert.equal(L.touchdownFault(w, p.x, 1, 0, 0), null, p.id + ' ' + tier);
+      assert.ok(L.boulderUnder(w, p.x) <= L.LIMITS.boulder, p.id);
+      assert.ok(L.slopeAt(w, p.x) < L.LIMITS.slope, p.id);
+    }
+    assert.notEqual(P.spot(w), null, site.id + tier);
+  }
+});
+await t('Landmarks name the real places, and the copy has no dashes', () => {
+  const blob = JSON.stringify(S.PADS) + JSON.stringify(S.RELICS);
+  for (const phrase of ['Tranquility Base', 'Surveyor 3', 'Hadley Rille', 'Elbow crater', 'Shorty crater', "Tracy's Rock", 'Taurus Littrow', 'Cone crater']) assert.ok(blob.includes(phrase), phrase);
+  const hadley = S.makeWorld(S.SITES.find(s => s.id === 'hadley'), 3, 'commander');
+  assert.ok(hadley.relics.some(r => r.name === 'Hadley Rille' && /400 m/.test(r.caption)));
+  assert.ok(!/[\u2013\u2014]|\s-\s/.test(blob));
+  assert.ok(!/\bA\.?I\b/.test(blob));
+});
+await t('Records keep an older save and only announce a beaten mark', () => {
+  const first = G.foldReach({history: {a: 1}, best: {commander: 10}}, {landed: true, vy: 1.2, far: 840, pad: {id: 'hadley:east', name: 'Elbow crater', caption: 'Elbow'}});
+  assert.equal(first.softNew, false); assert.equal(first.farNew, false); assert.equal(first.marked.name, 'Elbow crater');
+  assert.deepEqual(first.next.marks, ['hadley:east']); assert.equal(first.next.soft, 1.2); assert.equal(first.next.far, 840);
+  const again = G.foldReach({...first.next, tier: 'commander'}, {landed: true, vy: 0.4, far: 2200, pad: {id: 'hadley:east', name: 'Elbow crater', caption: 'Elbow'}});
+  assert.equal(again.softNew, true); assert.equal(again.farNew, true); assert.equal(again.again.name, 'Elbow crater'); assert.equal(again.marked, null);
+  assert.equal(again.next.soft, 0.4); assert.equal(again.next.far, 2200); assert.deepEqual(again.next.marks, ['hadley:east']);
+  const kept = G.foldReach(again.next, {landed: true, vy: 2.2, far: 100});
+  assert.equal(kept.next.soft, 0.4); assert.equal(kept.next.far, 2200);
+  assert.equal(G.reachLine(again.next), 'Softest touchdown 0.4 m/s. Furthest from the start 2,200 m.');
+  assert.equal(G.padUnder({pads: [{id: 'a', x: 2080, land: 40}]}, 2100).id, 'a');
+  assert.equal(G.padUnder({pads: [{id: 'a', x: 2080, land: 40}]}, 0), null);
+  const main = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes("'apollo:stats'") && main.includes('REACH_KEY'));
+});
 await t('Page: SEO and copy', () => {
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const re of [/<title>Apollo Lunar Landing Game/, /<h1[^>]*>Apollo Lunar Landing Game/, /"@type":\s*"VideoGame"/, /"@type":\s*"FAQPage"/, /og:image/, /data-stl/, /\.\.\/orbit\//, /1202/, /cloudflareinsights/]) assert.match(h, re);

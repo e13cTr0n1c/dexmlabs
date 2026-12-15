@@ -32,4 +32,36 @@ export function streak(history) {
   const last = keys.at(-1), ok = last === londonKey() || last === londonKey(new Date(Date.now() - 864e5));
   return {played: keys.length, streak: ok ? run : 0, best};
 }
+export const REACH_KEY = 'apollo:reaches';
+export function padUnder(world, x) {
+  if (!world?.pads) return null;
+  for (const p of world.pads) if (Math.abs(x - p.x) <= p.land) return p;
+  return null;
+}
+// Records live beside apollo:stats so an older save, with history and best, still loads.
+export function foldReach(prev, ev = {}) {
+  const marks = Array.isArray(prev?.marks) ? prev.marks.filter(m => typeof m === 'string') : [];
+  const soft = Number.isFinite(prev?.soft) ? prev.soft : null;
+  const far = Number.isFinite(prev?.far) ? prev.far : null;
+  const next = {marks: marks.slice(), soft, far};
+  const out = {next, softNew: false, farNew: false, marked: null, again: null};
+  if (Number.isFinite(ev.far) && ev.far > 0 && (far === null || ev.far > far + 0.5)) {
+    next.far = Math.round(ev.far); out.farNew = far !== null;
+  }
+  if (ev.landed && Number.isFinite(ev.vy) && ev.vy >= 0 && (soft === null || ev.vy < soft - 0.05)) {
+    next.soft = Math.round(ev.vy * 10) / 10; out.softNew = soft !== null;
+  }
+  if (ev.landed && ev.pad) {
+    if (!next.marks.includes(ev.pad.id)) { next.marks.push(ev.pad.id); out.marked = ev.pad; }
+    else out.again = ev.pad;
+  }
+  return out;
+}
+export function reachLine(r) {
+  if (!r) return '';
+  const bits = [];
+  if (Number.isFinite(r.soft)) bits.push(`Softest touchdown ${r.soft.toFixed(1)} m/s`);
+  if (Number.isFinite(r.far)) bits.push(`Furthest from the start ${String(Math.round(r.far)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} m`);
+  return bits.length ? `${bits.join('. ')}.` : '';
+}
 export {step, abort, touchdownFault, SITES, TIERS};

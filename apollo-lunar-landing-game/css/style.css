@@ -73,6 +73,8 @@ main{max-width:none;padding:0}
 .hero-detail{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:24px;max-width:560px}
 .hero-buttons{display:flex;gap:10px;flex-wrap:wrap}.hero-buttons .primary{min-width:220px}.hero-buttons .secondary{min-width:160px}
 .hero-facts{margin:22px 0 0;font-size:13px;line-height:1.7;max-width:560px}
+.reach-line{margin:4px 0 0;font-size:12px;line-height:1.6;max-width:560px;color:var(--muted)}
+.reach-line:empty{display:none}
 .mode-switch{margin:0 0 18px;max-width:560px}
 .tiers legend{font:12px/1.5 var(--mono);color:var(--muted);margin-bottom:8px}.tiers{margin:0;gap:6px}.tiers button{font-size:13px;background:var(--panel);border-color:var(--line)}
 .stats{margin-top:16px;max-width:560px}.stats div{border-color:var(--line);background:var(--panel)}

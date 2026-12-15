@@ -77,6 +77,7 @@ doc('cookies','Cookies &amp; storage','COOKIES AND STORAGE','dexmlabs.app sets n
 <tr><td><code>enigma:stats</code></td><td>Your Enigma results and streak</td><td>Until you clear it</td></tr>
 <tr><td><code>rbmk:stats</code></td><td>Your RBMK results and streak</td><td>Until you clear it</td></tr>
 <tr><td><code>apollo:stats</code></td><td>Your Apollo results and streak</td><td>Until you clear it</td></tr>
+<tr><td><code>apollo:reaches</code></td><td>The far landing sites you have marked, your softest touchdown and the furthest you have flown from the start</td><td>Until you clear it</td></tr>
 <tr><td><code>booster:stats</code></td><td>Your Booster best scores and landings by level, the last level you picked and whether sound is on</td><td>Until you clear it</td></tr>
 <tr><td><code>docking:stats</code></td><td>Your Docking Run best scores and dockings by run, the last run you picked, and whether sound, kill rotation and the keys overlay are on</td><td>Until you clear it</td></tr>
 <tr><td><code>glider:stats</code></td><td>Your Glider Thermals best scores and grades by flight, the last flight you picked, the time speed, and whether sound and the autotrim are on</td><td>Until you clear it</td></tr>
