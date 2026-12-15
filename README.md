@@ -1,6 +1,8 @@
 # dexmlabs.app
 
-Static files for dexmlabs.app. GitHub Pages serves this directory, except `archive/`, which the publish workflow leaves out.
+Static files for dexmlabs.app. GitHub Pages serves this directory from main.
+
+The Ingenuity page is not published. Its files are kept on the branch archive/ingenuity-style.
 
 ```
 python3 -m http.server
