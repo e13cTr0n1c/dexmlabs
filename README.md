@@ -1,6 +1,6 @@
 # dexmlabs.app
 
-Static files for dexmlabs.app. GitHub Pages serves this directory.
+Static files for dexmlabs.app. GitHub Pages serves this directory, except `archive/`, which the publish workflow leaves out.
 
 ```
 python3 -m http.server
