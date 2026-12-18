@@ -1,6 +1,6 @@
 <p>Under the Privacy and Electronic Communications Regulations (PECR), storage that is strictly necessary to give you a service you have asked for does not need consent. Saving your game and settings is part of the game you chose to play, so this page tells you about it instead of asking. Cloudflare Web Analytics sets no cookies and stores nothing on your device, so it does not need a banner either.</p>
 <h2>How to clear it</h2>
-<p>In your browser's settings, look for site data (often under Privacy, or "Cookies and site data"), find dexmlabs.app and delete it. This resets game progress, streaks, settings, points and best scores, including Vector, Orbit, FORGE, GRID and Void Foundry records. Private or incognito windows clear it when you close them.</p>
+<p>In your browser's settings, look for site data (often under Privacy, or "Cookies and site data"), find dexmlabs.app and delete it. This resets game progress, streaks, settings, points and best scores, including Vector, Orbit, FORGE, GRID, Void Foundry and Sinkhole records. Private or incognito windows clear it when you close them.</p>
 <h2>Third parties</h2>
 <p>GitHub Pages (hosting), jsDelivr (which serves three.js and matter.js) and Cloudflare (which counts visits) see your IP address when your browser fetches files from them or sends them data. See the <a href="../privacy/">privacy notice</a>. Sites you open from links here set their own cookies under their own policies.</p>
 ''',updated='7 December 2026')
