@@ -3,11 +3,11 @@ import {
   MAPS, MODES, SKINS, STORE_KEY, TIER_NAMES,
   formatScore, formatTime, holeTier, placeWord, radiusForMass, skinById, tierProgress
 } from './data.mjs';
-import { render } from './render.mjs';
+import { createView } from './render.mjs';
 import { createMatch, leaderboard, step, summary } from './sim.mjs';
 
 const canvas = document.getElementById('view');
-const ctx = canvas.getContext('2d', { alpha: false });
+const view = createView(canvas);
 const startEl = document.getElementById('start');
 const endEl = document.getElementById('end');
 const hudEl = document.getElementById('hud');
@@ -81,14 +81,7 @@ function showBlurb(mode) {
 }
 
 function resize() {
-  const rect = canvas.getBoundingClientRect();
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = Math.max(2, Math.round(rect.width * dpr));
-  const h = Math.max(2, Math.round(rect.height * dpr));
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
-  }
+  view.resize();
 }
 
 function makePreview() {
@@ -99,10 +92,10 @@ function makePreview() {
     skin: selected('skin') || 'void',
     colour: skinById(selected('skin') || 'void').rim
   });
-  preview.hole.x = preview.world / 2 + 150;
-  preview.hole.y = preview.world / 2 + 30;
-  preview.hole.r = 96;
-  preview.hole.displayR = 96;
+  preview.hole.x = 360 * 2 + 48;
+  preview.hole.y = 360 * 3 + 48;
+  preview.hole.r = 34;
+  preview.hole.displayR = 34;
   camX = preview.hole.x;
   camY = preview.hole.y - 20;
 }
@@ -149,7 +142,7 @@ function armMid(state) {
       if (q.kind === 'tree' && d2 < 240 * 240) trees++;
     }
     if (!trees) continue;
-    const rank = trees * 20 + n;
+    const rank = trees * 20 + n + (p.kind === 'taxi' ? 40 : 0);
     if (rank > score) { score = rank; best = p; }
   }
   if (!best) best = props.find((p) => p.kind === 'car' || p.kind === 'taxi') || props[0];
@@ -210,7 +203,11 @@ function driveAutopilot() {
       match.pointer.y = target.y;
       match.pointer.active = true;
     }
-    const juicy = match.objects.find((o) => o.phase === 'fall' && (o.kind === 'car' || o.kind === 'taxi' || o.kind === 'tree' || o.kind === 'van') && o.sink > 0.18 && o.sink < 0.62);
+    const juicy = match.objects.find((o) => {
+      if (o.phase !== 'fall' || (o.kind !== 'taxi' && o.kind !== 'car')) return false;
+      const d = Math.hypot(o.x - match.hole.x, o.y - match.hole.y);
+      return o.tilt > 0.4 && o.py < -0.4 && d > match.hole.r * 0.22;
+    });
     if (match.combo >= 2 && juicy) match.held = true;
     if (match.elapsed > 9) match.held = true;
   } else if (match.autopilot === 'late') {
@@ -301,15 +298,7 @@ function drain() {
 }
 
 function worldFromEvent(e) {
-  const rect = canvas.getBoundingClientRect();
-  const px = (e.clientX - rect.left) * (canvas.width / rect.width);
-  const py = (e.clientY - rect.top) * (canvas.height / rect.height);
-  const view = Math.max(210, match.hole.displayR * 8.2);
-  const scale = canvas.width / view;
-  return {
-    x: camX + (px - canvas.width / 2) / scale,
-    y: camY + (py - canvas.height / 2) / scale
-  };
+  return view.groundPoint(e.clientX, e.clientY) || { x: match.hole.x, y: match.hole.y };
 }
 
 function setPointer(e, active) {
@@ -350,28 +339,13 @@ function frame(now) {
       drain();
       if (match.phase !== 'play') showEnd();
     }
-    if (reduced) {
-      camX = match.hole.x;
-      camY = match.hole.y;
-      match.shake = 0;
-    } else {
-      const k = 1 - Math.exp(-8 * (dt || 0.016));
-      camX += (match.hole.x - camX) * k;
-      camY += (match.hole.y - camY) * k;
-    }
+    if (reduced) match.shake = 0;
     const skin = skinById(match.skin);
     match.hole.colour = skin.rim;
-    render(ctx, match, { w: canvas.width, h: canvas.height, time: clock, dpr, camX, camY });
+    view.show(match, clock, false);
     paintHud();
   } else if (preview) {
-    const span = reduced ? 0 : Math.sin(clock * 0.18) * 90;
-    const rise = reduced ? 0 : Math.cos(clock * 0.13) * 50;
-    render(ctx, preview, {
-      w: canvas.width, h: canvas.height, time: clock, dpr,
-      viewW: 1120,
-      camX: preview.hole.x + span,
-      camY: preview.hole.y + 150 + rise
-    });
+    view.show(preview, clock, true);
     booted = true;
   }
   if (shot === 'mid' || shot === 'late') {

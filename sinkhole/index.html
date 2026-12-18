@@ -7,11 +7,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kE1co0z749oaTiQdaivkHEhVq9XX5NAlLv+Izxpx4G4=' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./css/style.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Sinkhole","url":"https://dexmlabs.app/sinkhole/","description":"I open a hole in a bright city for you to steer. It swallows what fits and grows from a cone to a skyscraper.","genre":["Arcade"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","inLanguage":"en-GB","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"publisher":{"@type":"Organization","name":"DEXM Labs","url":"https://dexmlabs.app/"}}</script>
-<script type="module" src="./js/main.mjs"></script>
 <link data-homebar rel="stylesheet" href="../assets/homebar.css"></head><body>
 <a class="skip" href="#stage">Skip to the game</a><nav data-homebar class="dexm-homebar" aria-label="DEXM Labs"><span class="dexm-homebar-game">Sinkhole</span><a href="https://dexmlabs.app/">dexmlabs.app</a></nav>
 <div id="stage">
 <canvas id="view" tabindex="0" aria-label="Sinkhole. Steer the hole with the pointer, a drag, or WASD."></canvas>
+<div id="pops" aria-hidden="true"></div>
 <div id="hud" hidden>
   <div class="chip" id="chip-time"><span class="k" id="time-label">Time</span><b id="time">2:00</b></div>
   <div class="chip" id="chip-clear" hidden><span class="k">Cleared</span><b id="clear-pct">0%</b><div class="meter" aria-hidden="true"><i id="clear-meter"></i></div></div>
@@ -69,5 +69,6 @@
 </div>
 </div>
 <noscript><p>Sinkhole needs JavaScript.</p></noscript>
+<script src="./js/bundle.js"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d2c23a1c7dbd41168e2a3d54c4a4dc40"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>

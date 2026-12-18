@@ -6,29 +6,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIT, KINDS, TIER_GATES, holeTier, radiusForMass } from '../js/data.mjs';
 import { generateCity } from '../js/city.mjs';
-import { render } from '../js/render.mjs';
 import { canEat, canWobble, createMatch, leaderboard, step, summary } from '../js/sim.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const maps = ['downtown', 'park', 'industrial'];
 const modes = ['blitz', 'zen', 'chaos'];
 
-function mockCtx() {
-  const grad = () => ({ addColorStop() {} });
-  const ctx = {
-    canvas: { width: 800, height: 600 },
-    createLinearGradient: grad,
-    createRadialGradient: grad
-  };
-  return new Proxy(ctx, {
-    get(t, p) { return p in t ? t[p] : () => {}; },
-    set(t, p, v) { t[p] = v; return true; }
-  });
-}
-
 function eat(state, obj) {
   let guard = 0;
-  while (obj.phase !== 'gone' && guard++ < 100) {
+  while (obj.phase !== 'gone' && guard++ < 200) {
     if (obj.phase !== 'fall') {
       state.hole.x = obj.x;
       state.hole.y = obj.y;
@@ -195,29 +181,62 @@ test('blitz keeps a clock and a leaderboard, zen reaches 100 percent, chaos is f
   assert.equal(summary(zen).cleared > 0.999, true);
 });
 
-test('modes and maps run and render without throwing', () => {
-  const ctx = mockCtx();
+test('a swallow tips in 3D and drops below the street', () => {
+  const state = createMatch({ mode: 'zen', map: 'downtown', seed: 3 });
+  const cone = state.objects.find((o) => o.kind === 'cone');
+  state.pointer.active = false;
+  let dropped = false;
+  let tipped = false;
+  let guard = 0;
+  while (cone.phase !== 'gone' && guard++ < 200) {
+    if (cone.phase !== 'fall') {
+      state.hole.x = cone.x;
+      state.hole.y = cone.y;
+    }
+    step(state, 1 / 60);
+    if (cone.py < -1) dropped = true;
+    if (cone.tilt > 0.25) tipped = true;
+  }
+  assert.equal(cone.phase, 'gone');
+  assert.equal(dropped, true);
+  assert.equal(tipped, true);
+  assert.ok(state.hole.mass >= cone.mass);
+
+  const tower = createMatch({ mode: 'zen', map: 'downtown', seed: 6 });
+  const block = tower.objects.find((o) => o.kind === 'tower');
+  tower.hole.mass = 700;
+  tower.hole.r = radiusForMass(700);
+  tower.hole.displayR = tower.hole.r;
+  tower.pointer.active = false;
+  let lean = 0;
+  guard = 0;
+  while (block.phase !== 'gone' && guard++ < 200) {
+    if (block.phase !== 'fall') {
+      tower.hole.x = block.x;
+      tower.hole.y = block.y;
+    }
+    step(tower, 1 / 60);
+    if (block.tilt > lean) lean = block.tilt;
+  }
+  assert.equal(block.phase, 'gone');
+  assert.ok(lean > 0.3, 'tower tilt ' + lean);
+});
+
+test('modes run without throwing, and the page is a local 3D bundle', () => {
   for (const mode of modes) {
     for (const map of maps) {
       const state = createMatch({ mode, map, seed: 4 });
-      if (state.objects[3]) {
-        state.objects[3].phase = 'pull';
-        state.objects[3].tilt = 0.4;
-      }
-      for (let i = 0; i < 45; i++) {
-        step(state, 1 / 60);
-        if (i % 15 === 0) render(ctx, state, { w: 960, h: 540, time: i / 60, dpr: 1 });
-      }
-      const fall = state.objects.find((o) => o.phase === 'idle');
-      if (fall) {
-        fall.phase = 'fall';
-        fall.eater = state.hole;
-        fall.sink = 0.4;
-        fall.tilt = 0.6;
-        render(ctx, state, { w: 960, h: 540, time: 1.2, dpr: 1 });
-      }
+      for (let i = 0; i < 30; i++) step(state, 1 / 60);
     }
   }
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const view = fs.readFileSync(path.join(root, 'js/render.mjs'), 'utf8');
+  assert.match(html, /src="\.\/js\/bundle\.js"/);
+  assert.equal(/unpkg|jsdelivr|skypack|esm\.sh|cdnjs/.test(html), false);
+  assert.match(view, /stencil:\s*true/);
+  assert.match(view, /EqualStencilFunc/);
+  assert.match(view, /BackSide/);
+  assert.ok(fs.existsSync(path.join(root, 'js/bundle.js')));
 });
 
 test('page copy has no dash punctuation and none of the blocked tokens', () => {
@@ -226,8 +245,11 @@ test('page copy has no dash punctuation and none of the blocked tokens', () => {
   (function walk(dir) {
     for (const name of fs.readdirSync(dir)) {
       const p = path.join(dir, name);
-      if (fs.statSync(p).isDirectory()) walk(p);
-      else files.push(p);
+      if (fs.statSync(p).isDirectory()) {
+        if (name === 'node_modules') continue;
+        walk(p);
+      }
+      else if (name !== 'bundle.js' && name !== 'package-lock.json') files.push(p);
     }
   })(root);
   let html = '';

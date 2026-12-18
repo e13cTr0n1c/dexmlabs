@@ -21,8 +21,13 @@ function awaken(o) {
     wobble: 0,
     tilt: 0,
     tiltSign: 1,
+    roll: 0,
+    spin: 0,
+    py: 0,
+    vy: 0,
     sink: 0,
     fall: 0,
+    scored: false,
     claim: null,
     eater: null,
     move: o.move ? { ...o.move } : null
@@ -200,10 +205,21 @@ function beginFall(state, hole, obj) {
   obj.phase = 'fall';
   obj.fall = 0;
   obj.sink = 0;
+  obj.py = 0;
+  obj.vy = -6;
+  obj.spin = obj.tier >= 5 ? 0.35 : 1.1;
   obj.eater = hole;
   obj.claim = hole;
+  obj.scored = false;
+}
+
+function finishSwallow(state, obj) {
+  if (obj.scored) return;
+  obj.scored = true;
+  const hole = obj.eater;
   state.leftMass = Math.max(0, state.leftMass - obj.mass);
   state.cleared = state.totalMass > 0 ? 1 - state.leftMass / state.totalMass : 1;
+  if (!hole) return;
   const grew = hole.isPlayer ? eatScore(state, hole, obj) : growHole(state, hole, obj);
   if (grew) {
     state.pulses.push({ x: hole.x, y: hole.y, life: 0.7, max: 0.7 });
@@ -380,14 +396,34 @@ function updateObject(state, obj, dt, holes, live) {
   if (obj.phase === 'fall') {
     const eater = obj.eater;
     obj.fall += dt;
-    const k = 1 - Math.exp(-10 * dt);
     if (eater) {
-      obj.x += (eater.x - obj.x) * k;
-      obj.y += (eater.y - obj.y) * k;
+      const dx = eater.x - obj.x;
+      const dy = eater.y - obj.y;
+      const dist = Math.hypot(dx, dy) || 0.001;
+      const pull = 1 - Math.exp(-9 * dt);
+      const lip = eater.r * 0.55;
+      const slide = obj.tilt > 0.45 ? 55 + eater.r * 0.15 : 22;
+      if (dist > lip) {
+        obj.x += (dx / dist) * Math.min(dist - lip * 0.5, slide * dt);
+        obj.y += (dy / dist) * Math.min(dist - lip * 0.5, slide * dt);
+      } else {
+        obj.x += dx * pull * 0.2;
+        obj.y += dy * pull * 0.2;
+      }
+      obj.tiltSign = dx >= 0 ? 1 : -1;
     }
-    obj.sink = Math.min(1, obj.fall / FALL_TIME);
-    obj.tilt = obj.sink * 1.2 * (obj.tiltSign || 1);
-    if (obj.fall >= FALL_TIME + 0.08) obj.phase = 'gone';
+    const cap = obj.tier >= 5 ? 0.62 : obj.group === 'vehicle' ? 1.2 : 0.95;
+    obj.spin = Math.min(obj.tier >= 5 ? 1.5 : 3.4, obj.spin + dt * (obj.tier >= 5 ? 2.2 : 8));
+    obj.tilt = Math.min(cap, obj.tilt + obj.spin * dt);
+    obj.roll += dt * (obj.group === 'vehicle' ? 2.1 : 0.55);
+    obj.vy -= 220 * dt;
+    obj.py += obj.vy * dt;
+    const deep = -(Math.max(22, obj.h * 0.45));
+    obj.sink = Math.max(0, Math.min(1, -obj.py / -deep));
+    if (obj.py < deep) {
+      finishSwallow(state, obj);
+      obj.phase = 'gone';
+    }
     return;
   }
   if (live && obj.phase === 'idle' && obj.lane) {
@@ -424,7 +460,7 @@ function updateObject(state, obj, dt, holes, live) {
     obj.y += (dy / dist) * pull * dt;
     obj.tilt = Math.min(1, obj.tilt + dt * 2.6);
     obj.tiltSign = dx >= 0 ? 1 : -1;
-    if (dist < Math.max(8, h.r * 0.4)) beginFall(state, h, obj);
+    if (dist < Math.max(10, h.r * 0.72)) beginFall(state, h, obj);
     return;
   }
 
