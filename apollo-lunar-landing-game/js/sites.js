@@ -1,4 +1,3 @@
-import {LIMITS} from './lm.js';
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 export const seedOf = s => hash(s);
@@ -76,7 +75,22 @@ export const RELICS = {
   ],
 };
 const RILLE_NOTE = {kind: 'rille', name: 'Hadley Rille', caption: 'Hadley Rille. Beside the landing site the real channel is over a kilometre wide and about 400 m deep.'};
-function clearPad(g, boulders, W, x) {
+// No boulder centres inside this radius of a pad, plus a clear run in from the side you approach.
+export const PAD_ZONE = 64, APPROACH = 200;
+export const DENSITY = {off: 0, light: 0.42, normal: 1, heavy: 1.8};
+const SCATTER_GAP = 28, FIELD_GAP = 26;
+export function landingBlocked(x, target, pads) {
+  if (x >= target - PAD_ZONE - APPROACH && x <= target + PAD_ZONE) return true;
+  for (const p of pads || []) {
+    const dir = Math.sign(target - p.x) || -1;
+    const inner = p.x + dir * (PAD_ZONE + APPROACH);
+    const lo = Math.min(p.x - PAD_ZONE, p.x + PAD_ZONE, inner);
+    const hi = Math.max(p.x - PAD_ZONE, p.x + PAD_ZONE, inner);
+    if (x >= lo && x <= hi) return true;
+  }
+  return false;
+}
+function clearPad(g, W, x) {
   const inner = 55, outer = 100, i0 = Math.max(0, Math.min(g.length - 1, Math.round((x + W) / 2))), base = g[i0];
   for (let i = 0; i < g.length; i++) {
     const px = -W + 2 * i, d = Math.abs(px - x);
@@ -84,9 +98,18 @@ function clearPad(g, boulders, W, x) {
     const k = d <= inner ? 1 : (outer - d) / (outer - inner);
     g[i] = g[i] * (1 - k) + base * k;
   }
-  for (let i = boulders.length - 1; i >= 0; i--) if (Math.abs(boulders[i].x - x) < outer + 8) boulders.splice(i, 1);
 }
-export function makeWorld(site, seed, tier = 'commander') {
+function tooClose(boulders, x, gap) { for (const b of boulders) if (Math.abs(b.x - x) < gap) return true; return false; }
+export function randomSite(seed) {
+  const r = rng((seed ^ 0x51A11) >>> 0), f = (a, b) => a + (b - a) * r();
+  return {
+    id: 'range', name: 'Open range', mission: 'Free fly',
+    hills: Math.round(f(3, 18)), ridge: Math.round(f(0, 10)), craters: 6 + Math.floor(r() * 10),
+    boulders: 36 + Math.floor(r() * 44), field: r() < 0.45, valley: r() < 0.2,
+    note: 'Open ground I laid out for a free flight, with a clear pad in the middle.',
+  };
+}
+export function makeWorld(site, seed, tier = 'commander', opts = {}) {
   const r = rng(seed), f = (a, b) => a + (b - a) * r(), W = 2400, n = W + 1, g = new Float32Array(n), T = TIERS[tier];
   const waves = Array.from({length: 4}, (_, i) => ({k: (i + 1) * f(0.6, 1.4) * 2 * Math.PI / 1600, p: f(0, 6.3), a: site.hills / (i + 1)}));
   for (let i = 0; i < n; i++) { const x = -W + 2 * i; let h = 0; for (const w of waves) h += w.a * Math.sin(w.k * x + w.p); h += site.ridge * Math.max(0, Math.sin(x / 260 + 1)) ** 3; if (site.valley) h += 0.00012 * x * x; g[i] = h; }
@@ -97,15 +120,45 @@ export function makeWorld(site, seed, tier = 'commander') {
   // The target: a flat-ish 140 m patch, so a careful pilot can always land.
   const target = 0;
   const base = g[(target + W) / 2]; for (let i = 0; i < n; i++) { const x = -W + 2 * i, d = Math.abs(x - target); if (d < 140) { const k = d < 90 ? 0.95 : 0.95 * (1 - (d - 90) / 50); g[i] = g[i] * (1 - k) + base * k; } }
+  const pads = (PADS[site.id] || [
+    PAD(`${site.id}:west`, -1420, 'West pad', 'flat', 'A clear pad on the west side.'),
+    PAD(`${site.id}:east`, 1420, 'East pad', 'flat', 'A clear pad on the east side.'),
+  ]).map(p => ({...p}));
+  if (opts.mode === 'hopper') {
+    pads.push(PAD(`${site.id}:mid-west`, -760, 'West shelf', 'flat', 'A clear pad on the way west.'));
+    pads.push(PAD(`${site.id}:mid-east`, 760, 'East shelf', 'flat', 'A clear pad on the way east.'));
+  }
+  for (const p of pads) clearPad(g, W, p.x);
+  const density = DENSITY[opts.density] ?? DENSITY.normal;
   const boulders = [];
-  for (let k = 0; k < site.boulders; k++) { const x = f(-W, W); if (Math.abs(x - target) < 140 && r() < 0.7) continue; boulders.push({x, w: f(0.5, 3), h: f(0.2, 2.5)}); }
-  if (site.field || tier === 'armstrong') { const c = target + (tier === 'armstrong' ? 0 : -60); for (let k = 0; k < 18; k++) boulders.push({x: c + f(-25, 25), w: f(1, 3.5), h: f(0.7, 2.5)}); }
+  const rb = rng((seed ^ 0xB01DE5) >>> 0), fb = (a, b) => a + (b - a) * rb();
+  const place = (x, w, h, gap) => {
+    if (x < -W + 20 || x > W - 20 || landingBlocked(x, target, pads) || tooClose(boulders, x, gap)) return false;
+    boulders.push({x, w, h}); return true;
+  };
+  // The Tranquillity field sits by West crater, well clear of the pad and the final approach.
+  if (site.field && density > 0) {
+    const count = Math.max(4, Math.round(8 * density));
+    for (let k = 0; k < count; k++) place(-620 + (k - (count - 1) / 2) * FIELD_GAP + (rb() - 0.5) * 4, fb(1.3, 3.2), fb(0.9, 2.4), 20);
+  }
+  if (density > 0) {
+    const near = density < 0.7 ? 1 : density < 1.4 ? 2 : 3;
+    for (let k = 0; k < near; k++) place(target + PAD_ZONE + 4 + k * 26, fb(1.4, 2.8), fb(1.0, 2.2), 20);
+  }
+  const want = Math.round(site.boulders * density * (tier === 'armstrong' ? 1.25 : 1));
+  let tries = 0;
+  while (boulders.length < want && tries < want * 16) {
+    tries++;
+    place(fb(-W + 40, W - 40), fb(0.6, 3.2), fb(0.35, 2.3), SCATTER_GAP);
+  }
+  for (let i = boulders.length - 1; i >= 0; i--) if (landingBlocked(boulders[i].x, target, pads)) boulders.splice(i, 1);
+  // Burn the old boulder rolls so the approach (distance, height, speed, fuel) stays on the classic stream.
+  for (let k = 0; k < site.boulders; k++) { const x = f(-W, W); if (Math.abs(x - target) < 140 && r() < 0.7) continue; f(0.5, 3); f(0.2, 2.5); }
+  if (site.field || tier === 'armstrong') { for (let k = 0; k < 18; k++) { f(-25, 25); f(1, 3.5); f(0.7, 2.5); } }
   const dist = f(...T.dist), alt = f(...T.alt), speed = f(...T.speed), fuel = Math.round(T.hover * (0.28 * 45040 / (311 * 9.80665)));
   const alarms = Array.from({length: T.alarms}, (_, i) => ({t: f(12, 30) + i * f(20, 35), code: i === 0 ? 1202 : 1201}));
   const start = {x: target - dist, y: base + alt, vx: speed, vy: -f(8, 14), angle: -f(10, 20) * Math.PI / 180, omega: 0, fuel, rcs: T.rcs, throttle: 0.3, t: 0};
-  const pads = (PADS[site.id] || []).map(p => ({...p}));
-  for (const p of pads) clearPad(g, boulders, W, p.x);
-  const relics = (RELICS[site.id] || []).map(r => ({...r}));
+  const relics = (RELICS[site.id] || []).map(rel => ({...rel}));
   if (rilleX !== null) relics.push({...RILLE_NOTE, x: rilleX});
   return {W, ground: g, boulders, craters, target, start, alarms, site, tier, pads, relics};
 }
