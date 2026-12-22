@@ -1,17 +1,17 @@
 // Flight 16: catch the booster, then the ship, one score. Wind and the start come from the UTC date,
-// so everyone flies the same one that day. The line about the date switches after 23 December 2026.
+// so everyone flies the same one that day. The line about the date switches after 22 December 2026.
 // Plain facts only. The vehicles are the game's own.
 import {seedFor, rng} from './daily.js';
 import {level} from './levels.js';
 
 export const FLIGHT16_URL = 'https://dexmlabs.app/booster-landing-game/?mode=flight16';
 export const FLIGHT16_SHARE_URL = 'dexmlabs.app/booster-landing-game/?mode=flight16';
-// The planned line stays through 23 December UTC. From 24 December it goes neutral.
-export const FLIGHT16_LINE_UNTIL = '2026-12-23';
+// The 22 December line stays through that UTC day. From 23 December it drops "today".
+export const FLIGHT16_LINE_UNTIL = '2026-12-22';
 // Window opens 21:00 UTC on 20 December 2026, which is 9pm UK time (GMT).
 export const FLIGHT16_OPEN = Date.parse('2026-12-20T21:00:00Z');
-const PLANNED = 'Flight 16 is planned for Sunday 20 December, about 9pm UK time';
-const LATER = 'Flight 16 was planned for 20 to 22 December. The double catch is still here to fly.';
+const PLANNED = 'Booster 23 was caught on 21 Dec. Ship 43\'s tower catch is due around 7:46pm GMT today (22 Dec). Now you try the ship.';
+const LATER = 'Booster 23 was caught on 21 Dec. The double catch is still here to fly. Now you try the ship.';
 const BOTH_BONUS = 0.25;
 
 export function utcDate(now = new Date()) { return now.toISOString().slice(0, 10); }
@@ -60,7 +60,7 @@ export function flight16Share({boosterCaught, shipCaught, score}) {
 
 export function flight16Meta(now = new Date()) {
   const live = utcDate(now) <= FLIGHT16_LINE_UNTIL;
-  const when = live ? `${PLANNED}, if it flies.` : LATER;
+  const when = live ? PLANNED : LATER;
   const description = `${when} Catch the booster with the tower arms, then the ship: a bigger, slower body that flips and burns before you catch it too. One Flight 16 score. Fan-made. Not affiliated with SpaceX.`;
   return {title: 'Flight 16: double catch / Booster Landing Game / DEXM Labs', description, url: FLIGHT16_URL};
 }

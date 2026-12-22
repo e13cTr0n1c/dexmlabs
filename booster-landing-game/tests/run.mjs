@@ -126,14 +126,15 @@ await t('Flight 16: UTC wind, a bigger slower ship, scoring and share text', asy
   const copied = []; assert.equal(await flight.deliverShare('hi', {clipboard: {writeText: async t => { copied.push(t); }}}), 'copied'); assert.deepEqual(copied, ['hi']);
   assert.equal(await flight.deliverShare('hi', {share: async () => { const e = new Error('no'); e.name = 'AbortError'; throw e; }}), 'cancelled');
   assert.equal(await flight.deliverShare('hi', {}), 'shown');
-  assert.equal(flight.flight16Line(new Date('2026-12-15T12:00:00Z')), 'Flight 16 is planned for Sunday 20 December, about 9pm UK time');
-  assert.equal(flight.flight16Line(new Date('2026-12-23T22:00:00Z')), 'Flight 16 is planned for Sunday 20 December, about 9pm UK time');
-  const later = flight.flight16Line(new Date('2026-12-24T00:30:00Z'));
-  assert.match(later, /planned/); assert.ok(!/about 9pm/.test(later)); assert.match(flight.flight16Countdown(new Date('2026-12-15T21:00:00Z')), /^Window opens in 5d 0:00:00$/);
+  assert.equal(flight.flight16Line(new Date('2026-12-15T12:00:00Z')), 'Booster 23 was caught on 21 Dec. Ship 43\'s tower catch is due around 7:46pm GMT today (22 Dec). Now you try the ship.');
+  assert.equal(flight.flight16Line(new Date('2026-12-22T22:00:00Z')), 'Booster 23 was caught on 21 Dec. Ship 43\'s tower catch is due around 7:46pm GMT today (22 Dec). Now you try the ship.');
+  const later = flight.flight16Line(new Date('2026-12-23T00:30:00Z'));
+  assert.match(later, /Booster 23 was caught/); assert.ok(!/today/.test(later)); assert.ok(!/caught the ship|ship was caught/i.test(later)); assert.match(flight.flight16Countdown(new Date('2026-12-15T21:00:00Z')), /^Window opens in 5d 0:00:00$/);
   assert.equal(flight.flight16Countdown(new Date('2026-12-20T21:00:00Z')), ''); assert.equal(flight.flight16Countdown(new Date('2026-12-24T12:00:00Z')), '');
   const meta = flight.flight16Meta(new Date('2026-12-15T12:00:00Z'));
-  assert.match(meta.title, /Flight 16: double catch/); assert.match(meta.description, /about 9pm UK time, if it flies/); assert.match(meta.description, /Not affiliated with SpaceX/);
-  assert.match(flight.flight16Meta(new Date('2026-12-24T12:00:00Z')).description, /20 to 22 December/);
+  assert.match(meta.title, /Flight 16: double catch/); assert.match(meta.description, /Ship 43's tower catch is due around 7:46pm GMT today/); assert.match(meta.description, /Not affiliated with SpaceX/);
+  assert.match(flight.flight16Meta(new Date('2026-12-23T12:00:00Z')).description, /still here to fly/);
+  assert.ok(!/ship was caught|caught the ship/i.test(meta.description));
   const copy = later + flight.flight16Line(new Date('2026-12-20T12:00:00Z')) + meta.description + flight.flight16Share({boosterCaught: true, shipCaught: true, score: 10});
   assert.ok(!/[\u2013\u2014]|\s-\s/.test(copy), 'no dashes');
   for (const d of ['2026-12-15', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-24', '2027-01-04']) {
@@ -143,7 +144,7 @@ await t('Flight 16: UTC wind, a bigger slower ship, scoring and share text', asy
 });
 await t('Flight 16 page: start card, direct link, hedged line, and mode tags on the flight16 path', () => {
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(h, /id="flight16-play"/); assert.match(h, /\?mode=flight16/); assert.match(h, /Flight 16 is planned for Sunday 20 December, about 9pm UK time/);
+  assert.match(h, /id="flight16-play"/); assert.match(h, /\?mode=flight16/); assert.match(h, /\?level=ship-catch/); assert.match(h, /Booster 23 was caught on 21 Dec/); assert.match(h, /Ship 43's tower catch is due around 7:46pm GMT today \(22 Dec\)/); assert.match(h, /Now you try the ship/); assert.ok(!/ship was caught|Ship 43 was caught/i.test(h));
   const head = h.slice(0, h.indexOf('</title>')) + (h.match(/<meta[^>]+(og|twitter):[^>]+>/g) || []).join('');
   const meta = h.match(/<meta name="description" content="([^"]+)"/)[1];
   assert.ok(!/starship|super heavy|spacex|falcon|flight 15/i.test(head + meta), 'default title and meta stay clear of product names');
