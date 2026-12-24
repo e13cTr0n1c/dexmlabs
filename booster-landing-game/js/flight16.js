@@ -1,31 +1,17 @@
 // Flight 16: catch the booster, then the ship, one score. Wind and the start come from the UTC date,
-// so everyone flies the same one that day. The line about the date switches after 22 December 2026.
+// so everyone flies the same one that day.
 // Plain facts only. The vehicles are the game's own.
 import {seedFor, rng} from './daily.js';
 import {level} from './levels.js';
 
 export const FLIGHT16_URL = 'https://dexmlabs.app/booster-landing-game/?mode=flight16';
 export const FLIGHT16_SHARE_URL = 'dexmlabs.app/booster-landing-game/?mode=flight16';
-// The 22 December line stays through that UTC day. From 23 December it drops "today".
-export const FLIGHT16_LINE_UNTIL = '2026-12-22';
-// Window opens 21:00 UTC on 20 December 2026, which is 9pm UK time (GMT).
-export const FLIGHT16_OPEN = Date.parse('2026-12-20T21:00:00Z');
-const PLANNED = 'Booster 23 was caught on 21 Dec. Ship 43\'s tower catch is due around 7:46pm GMT today (22 Dec). Now you try the ship.';
-const LATER = 'Booster 23 was caught on 21 Dec. The double catch is still here to fly. Now you try the ship.';
+const LINE = 'Flight 16 launched on 21 December 2026. The tower caught the booster that day and the ship the next. Now try both yourself.';
 const BOTH_BONUS = 0.25;
 
 export function utcDate(now = new Date()) { return now.toISOString().slice(0, 10); }
 
-export function flight16Line(now = new Date()) { return utcDate(now) <= FLIGHT16_LINE_UNTIL ? PLANNED : LATER; }
-
-export function flight16Countdown(now = new Date()) {
-  if (utcDate(now) > FLIGHT16_LINE_UNTIL) return '';
-  const ms = FLIGHT16_OPEN - now.getTime();
-  if (ms <= 0) return '';
-  const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, sec = s % 60;
-  const clock = `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-  return d > 0 ? `Window opens in ${d}d ${clock}` : `Window opens in ${clock}`;
-}
+export function flight16Line() { return LINE; }
 
 // One plan per UTC date. Modest wind so a careful pilot can still catch both stages.
 export function flight16Plan(date = utcDate()) {
@@ -58,10 +44,8 @@ export function flight16Share({boosterCaught, shipCaught, score}) {
   return `${head}. Flight 16 score: ${n}. ${marks} ${FLIGHT16_SHARE_URL}`;
 }
 
-export function flight16Meta(now = new Date()) {
-  const live = utcDate(now) <= FLIGHT16_LINE_UNTIL;
-  const when = live ? PLANNED : LATER;
-  const description = `${when} Catch the booster with the tower arms, then the ship: a bigger, slower body that flips and burns before you catch it too. One Flight 16 score. Fan-made. Not affiliated with SpaceX.`;
+export function flight16Meta() {
+  const description = `${LINE} Catch the booster with the tower arms, then the ship: a bigger, slower body that flips and burns before you catch it too. One Flight 16 score. Fan-made. Not affiliated with SpaceX.`;
   return {title: 'Flight 16: double catch / Booster Landing Game / DEXM Labs', description, url: FLIGHT16_URL};
 }
 
@@ -75,8 +59,8 @@ const HEAD = [
   ['link[rel="canonical"]', 'href']
 ];
 
-export function applyFlight16Head(doc = document, now = new Date()) {
-  const m = flight16Meta(now);
+export function applyFlight16Head(doc = document) {
+  const m = flight16Meta();
   if (!doc.documentElement.dataset.flight16Snap) {
     doc.documentElement.dataset.flight16Snap = '1';
     doc.documentElement.dataset.flight16Title = doc.title;
