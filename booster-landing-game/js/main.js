@@ -4,7 +4,7 @@ const D1 = Math.PI / 180;
 import {drawVehicle} from './draw-vehicles.js';
 import {ukDate, puzzleNo, countdown, grid, makeStore} from './daily.js';
 import {dailyLevel} from './daily-level.js';
-import {flight16Plan, flight16Score, flight16Share, flight16Line, flight16Countdown, applyFlight16Head, restoreFlight16Head, deliverShare} from './flight16.js';
+import {flight16Plan, flight16Score, flight16Share, flight16Line, applyFlight16Head, restoreFlight16Head, deliverShare} from './flight16.js';
 const $ = id => document.getElementById(id);
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -60,10 +60,8 @@ function showDailyResult(rec) { const b = $('daily-result'); b.hidden = !rec; if
 function renderFlight16() {
   const when = $('flight16-when'); if (!when) return;
   when.textContent = flight16Line();
-  const c = $('flight16-count'); if (!c) return;
-  const left = flight16Countdown(); c.textContent = left; c.hidden = !left;
 }
-function tickDaily() { const e = $('daily-next'); if (e) e.textContent = `Next drop in ${countdown()}`; if (!$('daily-result').hidden) $('daily-result-next').textContent = `Next drop in ${countdown()}`; if (app.dailyDate && app.dailyDate !== ukDate()) renderDaily(); app.dailyDate = ukDate(); renderFlight16(); }
+function tickDaily() { const e = $('daily-next'); if (e) e.textContent = `Next drop in ${countdown()}`; if (!$('daily-result').hidden) $('daily-result-next').textContent = `Next drop in ${countdown()}`; if (app.dailyDate && app.dailyDate !== ukDate()) renderDaily(); app.dailyDate = ukDate(); }
 function modeLink() { return new URLSearchParams(location.search).get('mode') === 'flight16' || /\/flight16\/?$/.test(location.pathname); }
 function startFlight16() {
   const plan = flight16Plan();
