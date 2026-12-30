@@ -89,6 +89,118 @@ await t('Records keep an older save and only announce a beaten mark', () => {
   const main = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes("'apollo:stats'") && main.includes('REACH_KEY'));
 });
+await t('Boulders stay off every pad, with a fair hit inside the rock', () => {
+  assert.ok(S.PAD_ZONE >= 60 && S.APPROACH >= 160);
+  const densities = ['light', 'normal', 'heavy'];
+  let light = 0, heavy = 0;
+  for (const site of S.SITES) {
+    assert.equal(S.makeWorld(site, 3, 'commander', {density: 'off'}).boulders.length, 0, site.id);
+    for (const tier of Object.keys(S.TIERS)) for (const density of densities) for (const seed of [1, 17, 99, 404]) {
+      const w = S.makeWorld(site, seed, tier, {density});
+      if (density === 'light' && tier === 'commander' && seed === 99) light += w.boulders.length;
+      if (density === 'heavy' && tier === 'commander' && seed === 99) heavy += w.boulders.length;
+      assert.ok(w.boulders.every(b => Math.abs(b.x - w.target) > S.PAD_ZONE - 1), `${site.id} ${tier} ${density} pad`);
+      assert.ok(w.boulders.every(b => b.x < w.target - 240 || b.x > w.target + 60), `${site.id} approach`);
+      for (const p of w.pads) {
+        assert.ok(w.boulders.every(b => Math.abs(b.x - p.x) > 60), p.id);
+        const dir = Math.sign(w.target - p.x) || -1;
+        const along = p.x + dir * 150;
+        assert.ok(w.boulders.every(b => Math.abs(b.x - along) > 12), p.id + ' corridor');
+      }
+      for (let i = 0; i < w.boulders.length; i++) for (let j = i + 1; j < w.boulders.length; j++) assert.ok(Math.abs(w.boulders[i].x - w.boulders[j].x) >= 18, 'gap');
+      for (const b of w.boulders) {
+        const poly = L.boulderSilhouette(b);
+        assert.ok(Math.max(...poly.map(p => Math.abs(p.x))) > b.w / 2);
+        assert.ok(Math.max(...poly.map(p => p.y)) > b.h);
+        for (const pt of [{x: 0, y: b.h * 0.8}, {x: b.w * 0.32, y: b.h * 0.45}, {x: -b.w * 0.32, y: b.h * 0.45}]) assert.ok(L.pointInPoly(pt, poly), 'hit inside rock');
+      }
+      if (density === 'normal') assert.ok(w.boulders.some(b => b.x > S.PAD_ZONE && b.x < S.PAD_ZONE + 70), 'nearby rock');
+    }
+    const field = S.makeWorld(site, 5, 'armstrong');
+    if (site.field) assert.ok(field.boulders.some(b => b.x < -450 && b.x > -820), 'west field');
+    for (const lander of Object.values(L.LANDERS)) {
+      const w = S.makeWorld(site, 11, 'commander'); w.lander = lander;
+      for (const x of [0, -40, 40, ...w.pads.flatMap(p => [p.x, p.x - 40, p.x + 40])]) assert.equal(L.touchdownFault(w, x, 1, 0, 0), null, `${site.id} ${lander.id} ${x}`);
+    }
+  }
+  assert.ok(heavy > light, `${heavy} vs ${light}`);
+});
+await t('Four landers fly differently', () => {
+  const ids = Object.keys(L.LANDERS);
+  assert.equal(new Set(ids).size, 4);
+  for (const key of ['mass', 'thrust', 'fuel', 'rcs', 'legs']) assert.equal(new Set(ids.map(id => L.LANDERS[id][key])).size, 4, key);
+  assert.ok(L.LANDERS.scout.thrust / L.LANDERS.scout.mass > L.LANDERS.apollo.thrust / L.LANDERS.apollo.mass);
+  assert.ok(L.LANDERS.scout.rcs > L.LANDERS.apollo.rcs && L.LANDERS.scout.legs < L.LANDERS.apollo.legs && L.LANDERS.scout.fuel < 1);
+  assert.ok(L.LANDERS.cargo.legs > L.LANDERS.apollo.legs && L.LANDERS.cargo.fuel > 1 && L.LANDERS.cargo.mass > L.LANDERS.apollo.mass);
+  assert.ok(L.LANDERS.booster.thrust > L.LANDERS.apollo.thrust && L.LANDERS.booster.tilt < 1);
+  const kick = id => { let s = st({y: 200, fuel: 80, throttle: 1}); const w = {...flat, lander: L.LANDERS[id]}; s = L.step(w, s, {}, 0.4); return s.vy; };
+  assert.ok(kick('scout') > kick('apollo') && kick('apollo') > kick('cargo') && kick('booster') > kick('apollo'));
+  let turned = st({y: 50, fuel: 40, rcs: 80});
+  const w = {...flat, lander: L.LANDERS.scout};
+  for (let i = 0; i < 40; i++) turned = L.step(w, turned, {rot: 1});
+  near(turned.omega, L.RCS.rate * L.LANDERS.scout.rcs, 1e-6, 'scout turn');
+  for (const lander of Object.values(L.LANDERS)) assert.ok(lander.blurb && !/[\u2013\u2014]|\s-\s/.test(lander.blurb + lander.name));
+});
+await t('Physics overrides and the four modes', () => {
+  const fall = phys => { let s = st({y: 800, fuel: 0, throttle: 0}); const w = {...flat, phys, lander: L.LANDERS.apollo}; for (let i = 0; i < 300; i++) s = L.step(w, s); return s; };
+  near(fall({gravity: 0.5}).vy, -8.1, 0.05, 'half g');
+  near(fall({wind: 0.4}).vx, 4, 0.05, 'wind');
+  let inf = st({y: 100, fuel: 5, throttle: 1}); inf = L.step({...flat, phys: {infinite: true}}, inf, {}, 1); assert.equal(inf.fuel, 5); assert.ok(inf.vy > 0);
+  let soft = st({y: 100, fuel: 200, throttle: 1}), hard = {...soft};
+  soft = L.step({...flat, phys: {thrust: 0.5}, lander: L.LANDERS.apollo}, soft, {}, 0.5);
+  hard = L.step({...flat, phys: {thrust: 2}, lander: L.LANDERS.apollo}, hard, {}, 0.5);
+  assert.ok(hard.vy > soft.vy);
+  assert.equal(L.touchdownFault({...flat, phys: {hull: 'forgiving'}}, 0, 4.5, 0, 0), null);
+  assert.equal(L.touchdownFault({...flat, phys: {hull: 'strict'}}, 0, 2.2, 0, 0).k, 'hard');
+  assert.equal(L.touchdownFault({...flat, phys: {hull: 'indestructible'}}, 0, 20, 5, 1), null);
+  assert.equal(L.touchdownFault(flat, 0, 3.1, 0, 0).k, 'hard');
+  const w = {...flat, mode: 'sandbox', phys: {infinite: true, gravity: 1, hull: 'normal'}};
+  let s = st({y: 1, vy: -1, fuel: 30, throttle: 0});
+  for (let i = 0; i < 40; i++) s = L.step(w, s);
+  assert.equal(s.settled, true); assert.ok(!s.done);
+  s.throttle = 1; for (let i = 0; i < 90; i++) s = L.step(w, s);
+  assert.ok(s.y > 3 && !s.done, 'lift off');
+  let crash = st({y: 8, vy: -12, fuel: 0, throttle: 0});
+  for (let i = 0; i < 50; i++) crash = L.step({...flat, mode: 'sandbox', phys: {hull: 'normal'}}, crash);
+  assert.equal(crash.done, true); assert.equal(crash.landed, false);
+  const classic = G.makeLanding({seed: 4, setup: G.preset('classic')});
+  const sand = G.makeLanding({seed: 4, setup: G.preset('sandbox')});
+  const low = G.makeLanding({seed: 4, setup: G.preset('lowfuel')});
+  const hopper = G.makeLanding({seed: 4, setup: G.preset('hopper')});
+  assert.equal(classic.world.mode, 'classic'); assert.equal(classic.world.phys.infinite, false);
+  assert.equal(sand.world.mode, 'sandbox'); assert.equal(sand.world.phys.infinite, true);
+  assert.equal(low.world.phys.hull, 'strict'); assert.ok(low.world.start.fuel < classic.world.start.fuel * 0.5);
+  assert.equal(L.touchdownFault(low.world, 0, 2.4, 0, 0).k, 'hard');
+  assert.ok(!L.touchdownFault(classic.world, 0, 2.4, 0, 0) || L.touchdownFault(classic.world, 0, 2.4, 0, 0).k !== 'hard');
+  assert.ok(hopper.world.pads.length >= 4);
+  assert.equal(G.mayRecordReach(G.preset('classic')), true);
+  assert.equal(G.mayRecordReach(G.preset('sandbox')), false);
+  assert.equal(G.mayRecordReach({...G.preset('classic'), lander: 'scout'}), false);
+  assert.equal(G.mayRecordReach({...G.preset('classic'), phys: {...G.CLASSIC_PHYS, infinite: true}}), false);
+  assert.equal(G.mayRecordReach({...G.preset('classic'), phys: {...G.CLASSIC_PHYS, gravity: 0.5}}), false);
+  assert.equal(G.mayRecordReach({...G.preset('classic'), phys: {...G.CLASSIC_PHYS, hull: 'indestructible'}}), false);
+  const kept = G.recordReach({marks: ['hadley:east'], soft: 0.4, far: 2200}, {landed: true, vy: 0.1, far: 9000, pad: {id: 'x', name: 'X', caption: 'Pad'}}, {...G.preset('classic'), phys: {...G.CLASSIC_PHYS, infinite: true}});
+  assert.equal(kept.skipped, true); assert.equal(kept.next.soft, 0.4); assert.equal(kept.next.far, 2200);
+  const hop = G.noteLanding({pads: [], streak: 0}, {id: 'a'});
+  assert.equal(hop.run.streak, 1); assert.equal(G.noteLanding(hop.run, {id: 'a'}).fresh, false); assert.equal(G.noteLanding(hop.run, {id: 'b'}).run.streak, 2);
+  assert.equal(G.refuel({fuel: 10, tank: 100}, 0.6).fuel, 70);
+  assert.equal(G.maySaveHopper(G.preset('hopper')), true);
+  assert.equal(G.maySaveHopper({...G.preset('hopper'), phys: {...G.preset('hopper').phys, gravity: 0.5}}), false);
+  assert.equal(G.maySaveLow(G.preset('lowfuel')), true);
+  assert.equal(G.maySaveLow({...G.preset('lowfuel'), phys: {...G.preset('lowfuel').phys, infinite: true}}), false);
+  const rangeA = G.makeLanding({seed: 3, setup: {...G.preset('sandbox'), random: true}});
+  const rangeB = G.makeLanding({seed: 9, setup: {...G.preset('sandbox'), random: true}});
+  assert.equal(rangeA.world.site.id, 'range'); assert.notEqual(rangeA.world.ground[400], rangeB.world.ground[400]);
+  assert.equal(L.touchdownFault(rangeA.world, 0, 1, 0, 0), null);
+  for (const mode of Object.values(G.MODES)) assert.ok(!/[\u2013\u2014]|\s-\s/.test(mode.name + mode.blurb));
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const name of ['Classic mission', 'Free fly', 'Pad hopper', 'Low fuel', 'Apollo LM', 'Scout Hopper', 'Heavy Cargo', 'Tall Booster', 'Reset to classic', 'Infinite fuel', 'Side wind']) assert.ok(page.includes(name), name);
+  const main = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const game = fs.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('mayRecordReach') && main.includes('recordReach'));
+  assert.ok(main.includes("id === 'scout'") && main.includes("id === 'cargo'") && main.includes("id === 'booster'"));
+  assert.ok(game.includes("'apollo:setup'") && game.includes("'apollo:hopper'") && game.includes("'apollo:lowfuel'"));
+});
 await t('Page: SEO and copy', () => {
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const re of [/<title>Apollo Lunar Landing Game/, /<h1[^>]*>Apollo Lunar Landing Game/, /"@type":\s*"VideoGame"/, /"@type":\s*"FAQPage"/, /og:image/, /data-stl/, /\.\.\/orbit\//, /1202/, /cloudflareinsights/]) assert.match(h, re);

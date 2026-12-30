@@ -24,7 +24,56 @@
 <h1 id="title-h">Apollo Lunar Landing Game</h1>
 <p class="hero-copy">You've taken over from the computer for the last few hundred metres. Real lunar gravity, the real descent engine, a landing radar, boulders and craters under you, and a fuel gauge that won't wait.</p>
 <details class="dexm-more"><summary>How to play</summary><p class="hero-detail">Put it down on the target, gently, before the fuel runs out. Six real landing sites, a new one every day.</p></details>
-<div class="mode-switch"><fieldset class="tiers"><legend>Difficulty</legend><button type="button" data-tier="cadet" aria-pressed="false">Cadet<small>More fuel, closer in, no alarms</small></button><button type="button" data-tier="commander" aria-pressed="true">Commander<small>A real approach and a 1202 alarm, ×1.5</small></button><button type="button" data-tier="armstrong" aria-pressed="false">Armstrong<small>Boulders on the target, two alarms, ×2</small></button></fieldset></div>
+<div class="mode-switch"><fieldset class="tiers"><legend>Difficulty</legend><button type="button" data-tier="cadet" aria-pressed="false">Cadet<small>More fuel, closer in, no alarms</small></button><button type="button" data-tier="commander" aria-pressed="true">Commander<small>A real approach and a 1202 alarm, ×1.5</small></button><button type="button" data-tier="armstrong" aria-pressed="false">Armstrong<small>Less fuel, two alarms, ×2</small></button></fieldset></div>
+<div id="setup-home">
+<details class="setup-panel" id="setup">
+<summary>Setup</summary>
+<div class="setup-body">
+<p class="tiny">I pick the craft, the mode and the physics here.</p>
+<fieldset class="choice"><legend>Mode</legend>
+<button type="button" data-mode="classic" aria-pressed="true">Classic mission<small>I fly the historical sites and keep the records.</small></button>
+<button type="button" data-mode="sandbox" aria-pressed="false">Free fly<small>I lift off again after a safe landing and look around.</small></button>
+<button type="button" data-mode="hopper" aria-pressed="false">Pad hopper<small>I chain landings and count the streak.</small></button>
+<button type="button" data-mode="lowfuel" aria-pressed="false">Low fuel<small>I fly on a short tank with a strict touchdown.</small></button>
+</fieldset>
+<fieldset class="choice"><legend>Lander</legend>
+<button type="button" data-lander="apollo" aria-pressed="true">Apollo LM<small>Balanced thrust, fuel and legs.</small></button>
+<button type="button" data-lander="scout" aria-pressed="false">Scout Hopper<small>Light and quick, with a small tank and narrow legs.</small></button>
+<button type="button" data-lander="cargo" aria-pressed="false">Heavy Cargo<small>Wide legs, a large tank, and a softer touchdown.</small></button>
+<button type="button" data-lander="booster" aria-pressed="false">Tall Booster<small>Strong thrust on a tall stage. The legs fold out low.</small></button>
+</fieldset>
+<label class="slider">Gravity <b id="g-read">Moon 1x</b><input type="range" id="phys-g" min="0.2" max="6" step="0.1" value="1" aria-label="Gravity"></label>
+<div class="choice-row">
+<button type="button" data-g="1">Moon 1x</button>
+<button type="button" data-g="0.5">Low G 0.5x</button>
+<button type="button" data-g="2.3">Mars 2.3x</button>
+<button type="button" data-g="6">Earth 6x</button>
+<button type="button" data-g="0.2">Micro G 0.2x</button>
+</div>
+<label class="slider">Thrust <b id="thrust-read">1.0x</b><input type="range" id="phys-thrust" min="0.5" max="3" step="0.1" value="1" aria-label="Engine thrust"></label>
+<label class="slider">Fuel <b id="fuel-read">1.0x</b><input type="range" id="phys-fuel" min="0.4" max="3" step="0.1" value="1" aria-label="Fuel load"></label>
+<label class="sound"><input type="checkbox" id="phys-infinite"> Infinite fuel</label>
+<label class="slider">Turn speed <b id="rcs-read">1.0x</b><input type="range" id="phys-rcs" min="0.5" max="2.5" step="0.1" value="1" aria-label="Turn speed"></label>
+<label class="slider">Side wind <b id="wind-read">Off</b><input type="range" id="phys-wind" min="0" max="0.8" step="0.05" value="0" aria-label="Side wind"></label>
+<fieldset class="choice"><legend>Hull</legend><div class="choice-row">
+<button type="button" data-hull="strict" aria-pressed="false">Strict</button>
+<button type="button" data-hull="normal" aria-pressed="true">Normal</button>
+<button type="button" data-hull="forgiving" aria-pressed="false">Forgiving</button>
+<button type="button" data-hull="indestructible" aria-pressed="false">Indestructible</button>
+</div></fieldset>
+<fieldset class="choice"><legend>Boulders</legend><div class="choice-row">
+<button type="button" data-boulders="off" aria-pressed="false">Off</button>
+<button type="button" data-boulders="light" aria-pressed="false">Light</button>
+<button type="button" data-boulders="normal" aria-pressed="true">Normal</button>
+<button type="button" data-boulders="heavy" aria-pressed="false">Heavy</button>
+</div></fieldset>
+<p class="tiny">Boulders and terrain change on the next flight.</p>
+<label class="sound"><input type="checkbox" id="random-terrain"> Random terrain</label>
+<div class="choice-row"><button type="button" id="new-terrain">New terrain</button><button type="button" id="reset-classic">Reset to classic</button></div>
+<p class="tiny" id="setup-note"></p>
+</div>
+</details>
+</div>
 <div class="hero-buttons"><button class="primary" id="play-daily">Today's landing <span aria-hidden="true">&rarr;</span></button><button class="secondary" id="play-practice">Practice landing</button></div>
 <p id="best" class="hero-facts muted"></p>
 <p id="reaches" class="reach-line"></p>
@@ -36,14 +85,16 @@
 <div class="game-grid">
 <div class="game-controls">
 <article class="card-box">
-<div class="section-top"><span class="eyebrow">Descent</span><button type="button" class="text-button" id="back">Back</button></div>
+<div class="section-top"><span class="eyebrow">Descent</span><span class="flight-tools"><span id="setup-dock"></span><button type="button" class="text-button" id="back">Back</button></span></div>
 <h2 id="flight-h" tabindex="-1"></h2>
 <p class="muted" id="site-note"></p>
+<p class="tiny" id="run-note"></p>
 <div class="hud"><div><b id="h-alt"></b><span>Radar altitude</span></div><div><b id="h-vy"></b><span>Altitude rate</span></div><div><b id="h-vx"></b><span>Forward velocity</span></div><div><b id="h-range"></b><span>Range to target</span></div><div><b id="h-pitch"></b><span>Pitch</span></div><div><b id="h-th"></b><span>Throttle</span></div><div><b id="h-fuel"></b><span>Fuel, hover time</span></div><div><b id="h-rcs"></b><span>RCS fuel</span></div></div>
 </article>
 <article class="card-box">
 <div class="section-top"><h3 class="small-heading">Controls</h3><span class="tiny">Hold to fire</span></div>
 <div class="pad"><button type="button" data-hold="rl" aria-label="Pitch back (Q)">&#8634; Pitch (Q)</button><button type="button" data-hold="rr" aria-label="Pitch forward (E)">Pitch (E) &#8635;</button><button type="button" id="th-down" aria-label="Throttle down one detent">Throttle &minus;</button><button type="button" id="th-up" aria-label="Throttle up one detent">Throttle +</button><button type="button" data-hold="tl" aria-label="Translate back (A)">&#9664; RCS (A)</button><button type="button" data-hold="tr" aria-label="Translate forward (D)">RCS (D) &#9654;</button><button type="button" id="abort" class="abort" aria-label="Abort stage">Abort stage</button></div>
+<button type="button" class="text-button" id="end-flight" hidden>End flight</button>
 <p class="tiny">Keys: Q and E, or the left and right arrows, pitch the craft back and forward, up and down step the throttle through its detents, A and D fire the side thrusters, Space is abort stage, G answers an alarm, R flies again. Land under 3 m/s down and 1.2 m/s sideways, within 6° of upright, on ground under 12° with no boulder taller than 0.6 m. Tilting more than 30° blinds the radar.</p>
 </article>
 <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
