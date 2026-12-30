@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('dexm:theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t)})();</script><meta name="theme-color" content="#0a0b09">
+<title>Sinkhole: City Swallowing Game / DEXM Labs</title>
+<meta name="description" content="I open a hole in a bright city for you to steer. It swallows what fits and grows from a cone to a skyscraper.">
+<link rel="canonical" href="https://dexmlabs.app/sinkhole/"><meta property="og:type" content="website"><meta property="og:site_name" content="DEXM Labs"><meta property="og:title" content="Sinkhole: City Swallowing Game"><meta property="og:description" content="I open a hole in a bright city for you to steer. It swallows what fits and grows from a cone to a skyscraper."><meta property="og:url" content="https://dexmlabs.app/sinkhole/"><meta property="og:image" content="https://dexmlabs.app/assets/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Sinkhole: City Swallowing Game"><meta name="twitter:description" content="I open a hole in a bright city for you to steer. It swallows what fits and grows from a cone to a skyscraper."><meta name="twitter:image" content="https://dexmlabs.app/assets/og-image.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kE1co0z749oaTiQdaivkHEhVq9XX5NAlLv+Izxpx4G4=' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./css/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Sinkhole","url":"https://dexmlabs.app/sinkhole/","description":"I open a hole in a bright city for you to steer. It swallows what fits and grows from a cone to a skyscraper.","genre":["Arcade"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","inLanguage":"en-GB","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"publisher":{"@type":"Organization","name":"DEXM Labs","url":"https://dexmlabs.app/"}}</script>
+<link data-homebar rel="stylesheet" href="../assets/homebar.css"></head><body>
+<a class="skip" href="#stage">Skip to the game</a><nav data-homebar class="dexm-homebar" aria-label="DEXM Labs"><span class="dexm-homebar-game">Sinkhole</span><a href="https://dexmlabs.app/">dexmlabs.app</a></nav>
+<div id="stage">
+<canvas id="view" tabindex="0" aria-label="Sinkhole. Steer the hole with the pointer, a drag, or WASD."></canvas>
+<div id="pops" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <div class="chip" id="chip-time"><span class="k" id="time-label">Time</span><b id="time">2:00</b></div>
+  <div class="chip" id="chip-clear" hidden><span class="k">Cleared</span><b id="clear-pct">0%</b><div class="meter" aria-hidden="true"><i id="clear-meter"></i></div></div>
+  <div class="chip"><span class="k" id="tier">Tier 1</span><span class="sub" id="tier-name">Street</span><div class="meter" aria-hidden="true"><i id="meter"></i></div><b id="score">0</b></div>
+  <div id="combo" hidden>x2</div>
+  <ol id="board" aria-label="Leaderboard"></ol>
+  <div class="chip actions">
+    <button type="button" id="mute" aria-pressed="true">Sound on</button>
+    <button type="button" id="restart">Restart</button>
+    <button type="button" id="menu">Menu</button>
+  </div>
+</div>
+<div id="start" class="overlay">
+  <form class="card" id="setup">
+    <h1>Sinkhole</h1>
+    <p class="lead">I open a hole in a bright city. Steer it over anything that fits and I drop it in.</p>
+    <fieldset class="pick"><legend>Mode</legend><div class="opts">
+      <label class="opt"><input type="radio" name="mode" value="blitz" checked> 2 Min Blitz</label>
+      <label class="opt"><input type="radio" name="mode" value="zen"> Endless Zen</label>
+      <label class="opt"><input type="radio" name="mode" value="chaos"> Chaos Rush</label>
+    </div></fieldset>
+    <p class="blurb" data-for="blitz">Two minutes, five rival holes and a live board. I want you in first.</p>
+    <p class="blurb" data-for="zen" hidden>No clock and no rivals. Clear the whole city. I count every street.</p>
+    <p class="blurb" data-for="chaos" hidden>Ninety seconds. I pack the streets, speed the hole up and send faster rivals.</p>
+    <fieldset class="pick"><legend>City</legend><div class="opts">
+      <label class="opt"><input type="radio" name="map" value="downtown" checked> Downtown Grid</label>
+      <label class="opt"><input type="radio" name="map" value="park"> Park and Harbour</label>
+      <label class="opt"><input type="radio" name="map" value="industrial"> Industrial Yard</label>
+    </div></fieldset>
+    <fieldset class="pick"><legend>Skin</legend><div class="opts">
+      <label class="opt"><input type="radio" name="skin" value="void" checked> Void Classic</label>
+      <label class="opt"><input type="radio" name="skin" value="acid"> Acid Ring</label>
+      <label class="opt"><input type="radio" name="skin" value="molten"> Molten Core</label>
+      <label class="opt"><input type="radio" name="skin" value="ice"> Ice Rift</label>
+      <label class="opt"><input type="radio" name="skin" value="neon"> Neon Plasma</label>
+    </div></fieldset>
+    <p class="hint">Mouse, finger or WASD. Esc opens the menu.</p>
+    <div class="row"><button class="play" id="play" type="button">Play</button></div>
+  </form>
+</div>
+<div id="end" class="overlay" hidden>
+  <div class="card" role="dialog" aria-labelledby="end-title">
+    <h1 id="end-title">Round over</h1>
+    <p id="end-rank"></p>
+    <div class="stats">
+      <div><span>Objects eaten</span><b id="end-eaten">0</b></div>
+      <div><span>Biggest swallow</span><b id="end-big">None</b></div>
+      <div><span>Best combo</span><b id="end-combo">None</b></div>
+      <div><span>City cleared</span><b id="end-clear">0%</b></div>
+      <div><span>Personal best</span><b id="end-best">0</b></div>
+    </div>
+    <p id="end-note"></p>
+    <div class="row"><button class="play" id="again" type="button">Play again</button><button class="ghost" id="end-menu" type="button">Menu</button></div>
+  </div>
+</div>
+</div>
+<noscript><p>Sinkhole needs JavaScript.</p></noscript>
+<script src="./js/bundle.js"></script>
+<!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d2c23a1c7dbd41168e2a3d54c4a4dc40"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>
