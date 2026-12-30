@@ -798,5 +798,285 @@
   "prompt": "What is the SI unit of electric current?",
   "hint": "One word, often shortened to amp.",
   "hash": "fbe4a0869947b98c33a34b70f3f55151b512053fa789d3e490547486afb46ae9"
+ },
+ {
+  "date": "2027-01-09",
+  "id": "p-081",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings ABA and start positions SKY, then typed one word. Decode it.",
+  "cipher": "ZWOGJR",
+  "rings": "ABA",
+  "start": "SKY",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "ae679821f0649c15f6c5181130efecf6ca5e4eb04e469b87510b48aa4725a449"
+ },
+ {
+  "date": "2027-01-10",
+  "id": "p-082",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".. / .... .- ...- . / -.-. .. - .. . ... / -... ..- - / -. --- / .... --- ..- ... . ... / .- -. -.. / .-. .. ...- . .-. ... / -... ..- - / -. --- / .-- .- - . .-.",
+  "hint": "A slash is a gap between words.",
+  "hash": "7c82602500857aa6ed0cf38c4c3e4ec645bdcaa82c00b9155eb08be100c778a9"
+ },
+ {
+  "date": "2027-01-11",
+  "id": "p-083",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "In the ICAO phonetic alphabet, which word stands for the letter D?",
+  "hint": "One word, a Greek letter.",
+  "hash": "4f4a9410ffcdf895c4adb880659e9b5c0dd1f23a30790684340b3eaacb045398"
+ },
+ {
+  "date": "2027-01-12",
+  "id": "p-084",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the SI unit of power?",
+  "hint": "One word, named after the engineer who improved the steam engine.",
+  "hash": "13fb2af44882e8093c469e13bd2ea3eb91f6c56560e0039ed7961555cdc46dab"
+ },
+ {
+  "date": "2027-01-13",
+  "id": "p-085",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings BAC and start positions AIR, then typed one word. Decode it.",
+  "cipher": "CPUOMRT",
+  "rings": "BAC",
+  "start": "AIR",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "6888449a993a5a299d4dfe9a103b08886ccd489ee1dedaec1b3974c8ee412982"
+ },
+ {
+  "date": "2027-01-14",
+  "id": "p-086",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".. / .- -- / ..-. ..- .-.. .-.. / --- ..-. / .... --- .-.. . ... / -... ..- - / .. / ... - .. .-.. .-.. / .... --- .-.. -.. / .-- .- - . .-.",
+  "hint": "A slash is a gap between words.",
+  "hash": "46248ac689828800502186d8753cc5717c5c2b47712e8158705a510dc892f00b"
+ },
+ {
+  "date": "2027-01-15",
+  "id": "p-087",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "In the ICAO phonetic alphabet, which word stands for the letter B?",
+  "hint": "One word, a cheer.",
+  "hash": "f144a6907dc4284d1f9fe6a7d9b9ff53c02c1d07ba68f24d413d7ff7f757a782"
+ },
+ {
+  "date": "2027-01-16",
+  "id": "p-088",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the SI unit of pressure?",
+  "hint": "One word, named after a French mathematician.",
+  "hash": "826ecad4ae11c8196ab3432ccbb22400691c248131b97fa4fe6f02dcf20f6049"
+ },
+ {
+  "date": "2027-01-17",
+  "id": "p-089",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings CAB and start positions NAV, then typed one word. Decode it.",
+  "cipher": "WJNZQTE",
+  "rings": "CAB",
+  "start": "NAV",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "951eafd24750bed963e1b55e3e2b858c90a7a7740004b6ac07b4bd23b347f1b3"
+ },
+ {
+  "date": "2027-01-18",
+  "id": "p-090",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".-- .... .- - / --. --- . ... / ..- .--. / -... ..- - / -. . ...- . .-. / -.-. --- -- . ... / -.. --- .-- -.",
+  "hint": "A slash is a gap between words.",
+  "hash": "013f54400c82da08037759ada907a8b864e97de81c088a182062c4b5622fd2ab"
+ },
+ {
+  "date": "2027-01-19",
+  "id": "p-091",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "In the ICAO phonetic alphabet, which word stands for the letter C?",
+  "hint": "One word, a first name.",
+  "hash": "b9dd960c1753459a78115d3cb845a57d924b6877e805b08bd01086ccdf34433c"
+ },
+ {
+  "date": "2027-01-20",
+  "id": "p-092",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the SI unit of electric potential, also called voltage?",
+  "hint": "One word, named after Alessandro Volta.",
+  "hash": "6aafbd2b3f430155014edea9e4605bd7da97330739b845038828ddc4851b3ba5"
+ },
+ {
+  "date": "2027-01-21",
+  "id": "p-093",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings BBA and start positions JET, then typed one word. Decode it.",
+  "cipher": "JIEBHK",
+  "rings": "BBA",
+  "start": "JET",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "37d80f43f43cd48f2e363a2d1f2aee343d7ba0a12a6227ee17b4ef3ede78c204"
+ },
+ {
+  "date": "2027-01-22",
+  "id": "p-094",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".. / .- -- / .-.. .. --. .... - / .- ... / .- / ..-. . .- - .... . .-. / -.-- . - / - .... . / ... - .-. --- -. --. . ... - / .--. . .-. ... --- -. / -.-. .- -. -. --- - / .... --- .-.. -.. / -- . / ..-. --- .-. / .-.. --- -. --.",
+  "hint": "A slash is a gap between words.",
+  "hash": "367a1c592458c1b0ab948e37f993feeda943b0a03b70ee6633c51beb78de8ed8"
+ },
+ {
+  "date": "2027-01-23",
+  "id": "p-095",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "In the ICAO phonetic alphabet, which word stands for the letter M?",
+  "hint": "One word, a short first name.",
+  "hash": "64b4d0f47c93ce23d157e68a58767356283dc9b63c459d45d0e0e39b3a64b9b9"
+ },
+ {
+  "date": "2027-01-24",
+  "id": "p-096",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the largest moon of the ringed planet?",
+  "hint": "One word. It has a thick atmosphere.",
+  "hash": "40a7e9acb06295d6ccc4de8b5790aa4cea3456f9bb1dd3e91f192ba5ca98bf97"
+ },
+ {
+  "date": "2027-01-25",
+  "id": "p-097",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings ACC and start positions FLY, then typed one word. Decode it.",
+  "cipher": "VFJQYYLC",
+  "rings": "ACC",
+  "start": "FLY",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "7b092afe33a466cc7258d58d95dd51a8c2a95ee45acb32a6f776ef65fa85e001"
+ },
+ {
+  "date": "2027-01-26",
+  "id": "p-098",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": "-.-- --- ..- / -.-. .- -. / ... . . / -- . / .. -. / .-- .- - . .-. / -... ..- - / .. / .- -- / -. --- - / .-- . -",
+  "hint": "A slash is a gap between words.",
+  "hash": "00154761637ca746c354a6d9cfbf1da1a92e79afa6bb127bb8a1c434e9c73170"
+ },
+ {
+  "date": "2027-01-27",
+  "id": "p-099",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "In the ICAO phonetic alphabet, which word stands for the letter S?",
+  "hint": "One word, a mountain range.",
+  "hash": "dca6ec9510fc0176c600bb5d75a919fba07877c74eb1a41b0530b330c5767648"
+ },
+ {
+  "date": "2027-01-28",
+  "id": "p100",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the hardest natural substance?",
+  "hint": "One word.",
+  "hash": "81c9d6128b5fcd7bbe4ba65c177388ff767a2017f971c053dcaa6f32b4d6a758"
+ },
+ {
+  "date": "2027-01-29",
+  "id": "p-101",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings CBC and start positions RPM, then typed one word. Decode it.",
+  "cipher": "DWGGICKOT",
+  "rings": "CBC",
+  "start": "RPM",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "88f90d59be4413146a6c1769a37ab9ed643a4c72bf0c9291ffa5d6e4a7fb63ec"
+ },
+ {
+  "date": "2027-01-30",
+  "id": "p-102",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".. / ..-. .-.. -.-- / .-- .. - .... --- ..- - / ..-. . .- - .... . .-. ... / .- -. -.. / .. / .- -- / .... . .-.. -.. / -... -.-- / .- / ... - .-. .. -. --.",
+  "hint": "A slash is a gap between words.",
+  "hash": "8e8c7d42b456c9e4ec52e545b201fffc003ace9b7a32a44ac646b4679f99b00b"
+ },
+ {
+  "date": "2027-01-31",
+  "id": "p-103",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "What colour is the navigation light on the right wingtip of an aircraft?",
+  "hint": "One word. The left wingtip is red.",
+  "hash": "ba4788b226aa8dc2e6dc74248bb9f618cfa8c959e0c26c147be48f6839a0b088"
+ },
+ {
+  "date": "2027-02-01",
+  "id": "p-104",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "What is the name of a particle of light?",
+  "hint": "One word.",
+  "hash": "db44daf2e965f230f9693880ee41395b74b3761914509d494aca20e78e9bce3b"
+ },
+ {
+  "date": "2027-02-02",
+  "id": "p-105",
+  "type": "cipher",
+  "title": "Rotor cipher",
+  "prompt": "I set my three rotor machine to rotors I II III, reflector B, ring settings AAC and start positions ALT, then typed one word. Decode it.",
+  "cipher": "GDGAWJC",
+  "rings": "AAC",
+  "start": "ALT",
+  "hint": "The machine works both ways: with the same settings, typing the cipher gives the word back.",
+  "hash": "1f4f4954cb64b1723252fd0090cc461eaf0162bbea0bb541402961e68104c5b7"
+ },
+ {
+  "date": "2027-02-03",
+  "id": "p-106",
+  "type": "morse",
+  "title": "Morse riddle",
+  "prompt": "Read the Morse, then answer the riddle in one word.",
+  "morse": ".. / .... .- ...- . / - . . - .... / - .... .- - / -.-. ..- - / .-- --- --- -.. / -... ..- - / .. / -.-. .- -. -. --- - / -... .. - .",
+  "hint": "A slash is a gap between words.",
+  "hash": "dfc1a1888f01d9476764b3d0e9efc89a46ac3a769c13d0ef27dd38c0b63c5de1"
+ },
+ {
+  "date": "2027-02-04",
+  "id": "p-107",
+  "type": "aviation",
+  "title": "Aviation",
+  "prompt": "What three letter airport code is used for London Heathrow?",
+  "hint": "Three letters.",
+  "hash": "feaf026c690ffbfd2ee68b5165381820b6cc85dbdb242ed4c40ef9553ee7f66d"
+ },
+ {
+  "date": "2027-02-05",
+  "id": "p-108",
+  "type": "physics",
+  "title": "Physics and space",
+  "prompt": "Which particle in an atom has a negative electric charge?",
+  "hint": "One word.",
+  "hash": "88b1deea6a18cfd0d1df1f0048d0946332fe61d1adc2bacb25e5f6a774b56cc5"
  }
 ]
